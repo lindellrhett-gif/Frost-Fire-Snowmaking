@@ -270,6 +270,7 @@ function renderWx(){
   let wd=WX.find(x=>x.windDir||x.windMph);if(nwsCache&&(!wd||nwsCache.at>wd.t))wd={...nwsCache,t:nwsCache.at};const i=wd?DIRS.indexOf(wd.windDir):-1;
   $('compass').classList.toggle('none',i<0);
   if(i>=0)$('warrow').style.transform=`rotate(${i*22.5+180}deg)`;
+  {const w=WX.find(x=>x.wbF);const n=nwsCache&&nwsCache.wbF!=null&&(!w||nwsCache.at>w.t)?nwsCache:w;$('wbl').hidden=!n;if(n)$('wbl').textContent=`Wet bulb ${n.wbF}°F`}
   $('wlabel').textContent=wd?`Wind from ${wd.windDir||'?'} ${wd.windMph||'–'} mph${wd.gustMph?' (g '+wd.gustMph+')':''} · ${ago(wd.t)}`:'No wind logged';
 }
 
