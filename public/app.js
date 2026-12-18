@@ -24,8 +24,8 @@ const parked=h=>/not placed/i.test(h.notes||'')&&h.y>0.9;
 /* ---------- derived ---------- */
 function lastCheck(id){return LOG.find(l=>l.kind==='check'&&l.hid===id)}
 function gunName(id){return id?(G[id]?.name||''):''}
-const valvesOf=l=>{const v=parseInt(l.stage,10);return isNaN(v)?(l.status==='running'?1:0):v};
-const isOn=l=>l.status==='running'&&valvesOf(l)>0;
+const valvesOf=l=>{const v=parseInt(l.stage,10);return isNaN(v)?0:v};
+const isOn=l=>l.status==='running'; // a gun is on (and its uptime counts) from On with 0, 1, 2 or 3 valves until Off
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
 /* Runtime for a gun, from its check log: running from a check with valves on until the next check that says off. */
 function gunRun(gid){
@@ -70,22 +70,22 @@ function renderGuns(){
     if(drag&&drag.id===g.id)continue;
     e.style.left=g.x*100+'%';e.style.top=g.y*100+'%';
     const R=gunRun(g.id);
-    e.querySelector('span').textContent=(g.name||'Gun')+(R.on?' · '+R.valves+'v':'');e.title=`${g.name||'Gun'}${R.on?`, ${R.valves} valves on`:', off'}${R.aim?', pointed '+R.aim:''}`;
+    e.querySelector('span').textContent=(g.name||'Gun')+(R.on?' · '+R.valves+'v':' · off');e.title=`${g.name||'Gun'}${R.on?`, ${R.valves} valves on`:', off'}${R.aim?', pointed '+R.aim:''}`;
     e.classList.toggle('sel',g.id===gsel);e.classList.toggle('on',R.on);
     const ai=DIRS.indexOf(R.aim);e.querySelector('.cone').style.display=ai<0?'none':'';e.style.setProperty('--aim',(ai<0?0:ai*22.5)+'deg');
     e.setAttribute('aria-label',`Gun ${g.name}${g.hydrant?' on '+hName(g.hydrant):''}`);
   }
-  $('guns').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<li><span class="dot${R.on?' on':''}"></span><b>${esc(g.name)}</b><span>${g.hydrant?esc(hName(g.hydrant)):'not hooked up'}${R.on?' · '+R.valves+' valves':''}</span><button data-find="${esc(g.id)}">Open</button></li>`}).join('');
+  $('guns').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<li><span class="dot${R.on?' on':''}"></span><b>${esc(g.name)}</b><span>${g.hydrant?esc(hName(g.hydrant)):'not hooked up'}${R.on?' · on, '+R.valves+' valves':' · off'}</span><button data-find="${esc(g.id)}">Open</button></li>`}).join('');
   $('nogun').hidden=L.length>0;
   const gf=G[gsel];$('gform').hidden=!gf;
   if(gf){for(const k of['name','type']){const f=$('g-'+k);if(document.activeElement!==f)f.value=gf[k]||''}
     const R=gunRun(gf.id);
     $('gh').textContent=gf.name||'Gun';
-    $('gmeta').textContent=[gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`Running, ${R.valves} valve${R.valves===1?'':'s'} on, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
+    $('gmeta').textContent=[gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`On, ${R.valves} valve${R.valves===1?'':'s'}, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
     $('gup').innerHTML=`<div><b>${hrs(R.today)}</b><span>today</span></div><div><b>${hrs(R.total)}</b><span>season</span></div>`;
-    if(document.activeElement!==$('v-n')&&$("gform").dataset.g!==gf.id){$('v-n').value=R.valves||'';$('v-aim').value=R.aim||'';$('v-status').value='';autoWx('v');$("gform").dataset.g=gf.id}
+    if($("gform").dataset.g!==gf.id){setState(R.on?String(R.valves):'off');$('v-aim').value=R.aim||'';autoWx('v');$("gform").dataset.g=gf.id}
     const RL=LOG.filter(l=>l.gun===gf.id).slice(0,6);
-    $('grecent').innerHTML=RL.length?RL.map(l=>`<li>${fmt(l.t)} ${l.kind==='move'?'<span class="pill move">moved</span> '+esc(l.notes):`<span class="pill ${isOn(l)?'running':'off'}">${isOn(l)?valvesOf(l)+' valves':'off'}</span> ${l.aim?'pointed '+esc(l.aim)+' · ':''}${l.wb?'wb '+esc(l.wb)+'° · ':''}${l.windMph?'wind '+esc(l.windMph)+' '+esc(l.windDir)+' · ':''}${esc(l.hydrant)} ${l.notes?'· '+esc(l.notes):''}`} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>Nothing logged yet.</li>';
+    $('grecent').innerHTML=RL.length?RL.map(l=>`<li>${fmt(l.t)} ${l.kind==='move'?'<span class="pill move">moved</span> '+esc(l.notes):`<span class="pill ${isOn(l)?'running':'off'}">${isOn(l)?'on · '+valvesOf(l)+' valves':'off'}</span> ${l.aim?'pointed '+esc(l.aim)+' · ':''}${l.wb?'wb '+esc(l.wb)+'° · ':''}${l.windMph?'wind '+esc(l.windMph)+' '+esc(l.windDir)+' · ':''}${esc(l.hydrant)} ${l.notes?'· '+esc(l.notes):''}`} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>Nothing logged yet.</li>';
   }
   const cur=$('c-gun').dataset.h===sel?$('c-gun').value:'';$('c-gun').dataset.h=sel||'';
   $('c-gun').innerHTML='<option value="">None (not in use)</option>'+L.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}${g.hydrant&&g.hydrant!==sel?' (now on '+esc(hName(g.hydrant))+')':''}</option>`).join('');
@@ -112,7 +112,7 @@ function renderLog(){
 }
 function renderUp(){
   const L=Object.values(G).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));
-  $('uprows').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<tr><td><b>${esc(g.name)}</b></td><td>${g.hydrant?esc(hName(g.hydrant)):'–'}</td><td><span class="pill ${R.on?'running':'off'}">${R.on?R.valves+' valves on':'off'}</span></td><td>${R.on?hrs(Date.now()-R.since):''}</td><td>${hrs(R.today)}</td><td>${hrs(R.total)}</td></tr>`}).join('');
+  $('uprows').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<tr><td><b>${esc(g.name)}</b></td><td>${g.hydrant?esc(hName(g.hydrant)):'–'}</td><td><span class="pill ${R.on?'running':'off'}">${R.on?'on · '+R.valves+' valves':'off'}</span></td><td>${R.on?hrs(Date.now()-R.since):''}</td><td>${hrs(R.today)}</td><td>${hrs(R.total)}</td></tr>`}).join('');
   $('noup').hidden=L.length>0;
 }
 function renderAll(){renderGuns();renderHyd();renderCard();renderLog();renderUp();renderWx()}
@@ -181,17 +181,16 @@ function placeGun(p){
 let gt={};
 for(const k of['name','type'])$('g-'+k).addEventListener('input',e=>{const g=G[gsel];if(!g)return;g[k]=e.target.value;renderGuns();clearTimeout(gt[k]);gt[k]=setTimeout(()=>saveGun(g),500)});
 $('gdone').onclick=()=>{gsel=null;renderGuns()};
-function logValves(n,notes){
-  const g=G[gsel];if(!g)return;
-  const status=n===0?'off':($('v-status').value||'running');
-  addLog({kind:'check',hid:g.hydrant||'',hydrant:hName(g.hydrant),status,stage:String(n),wb:$('v-wb').value,windMph:$('v-ws').value,windDir:$('v-wd').value,psi:$('v-psi').value,q:$('v-q').value,aim:$('v-aim').value,gun:g.id,gunName:g.name,notes});
-  $('v-psi').value='';$('v-q').value='';$('v-status').value='';
-  toast(n>0?`${g.name}: ${n} valve${n===1?'':'s'} on${$('v-aim').value?', pointed '+$('v-aim').value:''}`:`${g.name} turned off`);
+let vstate='off';
+function setState(v){vstate=v;for(const b of $('vstate').children)b.setAttribute('aria-checked',b.dataset.v===v)}
+$('vstate').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setState(b.dataset.v)});
+function logValves(v,notes){
+  const g=G[gsel];if(!g)return;const on=v!=='off';
+  addLog({kind:'check',hid:g.hydrant||'',hydrant:hName(g.hydrant),status:on?'running':'off',stage:on?v:'',wb:$('v-wb').value,windMph:$('v-ws').value,windDir:$('v-wd').value,psi:$('v-psi').value,q:$('v-q').value,aim:$('v-aim').value,gun:g.id,gunName:g.name,notes});
+  $('v-psi').value='';$('v-q').value='';
+  toast(on?`${g.name}: on, ${v} valve${v==='1'?'':'s'}${$('v-aim').value?', pointed '+$('v-aim').value:''}`:`${g.name} off`);
 }
-$('vform').addEventListener('submit',e=>{e.preventDefault();const n=Math.max(0,parseInt($('v-n').value,10)||0);logValves(n,$('v-notes').value.trim());$('v-notes').value=''});
-$('voff').onclick=()=>{$('v-n').value=0;logValves(0,$('v-notes').value.trim());$('v-notes').value=''};
-$('vminus').onclick=()=>{$('v-n').value=Math.max(0,(parseInt($('v-n').value,10)||0)-1)};
-$('vplus').onclick=()=>{$('v-n').value=(parseInt($('v-n').value,10)||0)+1};
+$('vform').addEventListener('submit',e=>{e.preventDefault();logValves(vstate,$('v-notes').value.trim());$('v-notes').value=''});
 $('gdel').onclick=()=>{const g=G[gsel];if(!g)return;delete G[g.id];gsel=null;renderAll();queue('guns/'+g.id,null);addLog({kind:'move',hid:g.hydrant||'',hydrant:hName(g.hydrant),gun:g.id,gunName:g.name,notes:g.name+' removed from map'})};
 
 /* hydrants */

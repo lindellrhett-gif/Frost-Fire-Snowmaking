@@ -99,6 +99,13 @@ dialog#wx::backdrop{background:#0c1522b3}
 @media (prefers-reduced-motion:reduce){.gn.on .cone path{animation:none}}
 .up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.up div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.up b{display:block;font-size:20px}.up span{font-size:13px;color:var(--mute)}
 .vrow{display:flex;gap:8px}
+.seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.seg5 button{padding:4px 2px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:16px}
+.seg5 small{font-size:11px;font-weight:500;color:var(--mute);margin-top:2px}
+.seg5 button[aria-checked=true]{background:var(--run);border-color:var(--run);color:#fff}
+.seg5 button[aria-checked=true] small{color:#fff}
+.seg5 button[data-v=off][aria-checked=true]{background:var(--gun);border-color:var(--gun)}
+div.f{font-size:14px;font-weight:600;margin:10px 0 4px}
 .vrow.wrow{gap:4px}.vrow.wrow input{font-size:16px;font-weight:400;text-align:left;flex:1 1 0}.vrow.wrow select{flex:0 0 4.6em;padding:10px 2px}.vrow input{text-align:center;font-size:20px;font-weight:700}.vrow button{width:56px;font-size:22px}
 #guns button{min-height:36px;padding:0 10px;font-size:14px}
 .log{max-width:1400px;margin:auto;padding:0 16px 48px}
@@ -194,11 +201,16 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
       <p class="meta" id="gmeta"></p>
       <div class="up" id="gup"></div>
       <form id="vform">
-        <label class="f" for="v-n">Valves on</label>
-        <div class="vrow"><button type="button" id="vminus" aria-label="One fewer valve">−</button><input id="v-n" type="number" min="0" max="20" inputmode="numeric" placeholder="0"><button type="button" id="vplus" aria-label="One more valve">+</button></div>
+        <div class="f" id="v-lbl">Gun state</div>
+        <div class="seg5" role="radiogroup" aria-labelledby="v-lbl" id="vstate">
+          <button type="button" role="radio" data-v="off">Off</button>
+          <button type="button" role="radio" data-v="0">On<small>0 valves</small></button>
+          <button type="button" role="radio" data-v="1">On<small>1 valve</small></button>
+          <button type="button" role="radio" data-v="2">On<small>2 valves</small></button>
+          <button type="button" role="radio" data-v="3">On<small>3 valves</small></button>
+        </div>
         <div class="two">
           <div><label class="f" for="v-aim">Gun pointed</label><select id="v-aim"></select></div>
-          <div><label class="f" for="v-status">Status</label><select id="v-status"><option value="">Auto (from valves)</option><option value="running">Running</option><option value="standby">Standby</option><option value="off">Off</option><option value="problem">Problem</option></select></div>
           <div><label class="f" for="v-wb">Wet bulb (°F)</label><input id="v-wb" type="number" inputmode="decimal" step="0.1"></div>
           <div><label class="f" for="v-ws">Wind (mph)</label><div class="vrow wrow"><input id="v-ws" type="number" inputmode="decimal" step="0.1"><select id="v-wd" aria-label="Wind direction" ></select></div></div>
           <div><label class="f" for="v-psi">Water (psi)</label><input id="v-psi" type="number" inputmode="numeric"></div>
@@ -206,7 +218,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
         </div>
         <p class="meta" id="v-src" style="margin-top:6px"></p>
         <label class="f" for="v-notes">Issue / action taken</label><input id="v-notes" autocomplete="off">
-        <div class="row"><button class="pri" type="submit">Log gun check</button><button type="button" id="voff">Turn off</button></div>
+        <div class="row"><button class="pri" type="submit">Log gun check</button></div>
       </form>
       <h2 style="font-size:18px;margin-top:14px">Recent for this gun</h2>
       <ul class="mini" id="grecent"></ul>
