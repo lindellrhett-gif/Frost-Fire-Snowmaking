@@ -59,20 +59,20 @@ function renderHyd(){
   const opts='<option value="">All guns and hydrants</option>'+(gl.length?'<optgroup label="Guns">'+gl.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="Hydrants">'+hList().map(h=>`<option value="${esc(h.id)}">${esc(h.name||'#'+h.n)}</option>`).join('')+'</optgroup>';
   const f=$('f-h'),v=f.value;if(f.dataset.o!==opts){f.innerHTML=opts;f.dataset.o=opts;f.value=v}
 }
-const FAN='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="2"/><path d="M12 10C11 6 13 3 16 4M14 12c4-1 7 1 6 4M12 14c1 4-1 7-4 6M10 12c-4 1-7-1-6-4"/></svg>';
+// Spray cone, pointing up (north) before rotation: a 50° fan from the gun out to the edge of the box.
+const CONE='<svg class="cone" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 50 L28.9 4.7 A50 50 0 0 1 71.1 4.7 Z"/></svg>';
 function renderGuns(){
   map.querySelectorAll('.gn').forEach(e=>{if(!G[e.dataset.g])e.remove()});
   const L=Object.values(G).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));
   for(const g of L){
     let e=map.querySelector(`.gn[data-g="${g.id}"]`);
-    if(!e){e=document.createElement('button');e.className='gn';e.dataset.g=g.id;e.innerHTML=FAN+'<span></span>';map.append(e)}
+    if(!e){e=document.createElement('button');e.className='gn';e.dataset.g=g.id;e.innerHTML=CONE+'<i></i><span></span>';map.append(e)}
     if(drag&&drag.id===g.id)continue;
     e.style.left=g.x*100+'%';e.style.top=g.y*100+'%';
     const R=gunRun(g.id);
-    e.querySelector('span').textContent=(g.name||'Gun')+(R.on?' · '+R.valves+'v':'');
+    e.querySelector('span').textContent=(g.name||'Gun')+(R.on?' · '+R.valves+'v':'');e.title=`${g.name||'Gun'}${R.on?`, ${R.valves} valves on`:', off'}${R.aim?', pointed '+R.aim:''}`;
     e.classList.toggle('sel',g.id===gsel);e.classList.toggle('on',R.on);
-    let ar=e.querySelector('.aim');const ai=DIRS.indexOf(R.aim);
-    if(ai>=0){if(!ar){ar=document.createElement('i');ar.className='aim';e.append(ar)}ar.style.transform=`rotate(${ai*22.5}deg)`}else if(ar)ar.remove();
+    const ai=DIRS.indexOf(R.aim);e.querySelector('.cone').style.display=ai<0?'none':'';e.style.setProperty('--aim',(ai<0?0:ai*22.5)+'deg');
     e.setAttribute('aria-label',`Gun ${g.name}${g.hydrant?' on '+hName(g.hydrant):''}`);
   }
   $('guns').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<li><span class="dot${R.on?' on':''}"></span><b>${esc(g.name)}</b><span>${g.hydrant?esc(hName(g.hydrant)):'not hooked up'}${R.on?' · '+R.valves+' valves':''}</span><button data-find="${esc(g.id)}">Open</button></li>`}).join('');

@@ -54,12 +54,16 @@ body:not(.editing) .hy.problem{border-color:var(--bad);box-shadow:0 0 0 2px #fff
 body:not(.editing) .hy.sel{outline-offset:0}
 .lt,.tx{position:absolute;transform:translate(-50%,-50%);font:700 10px/1 Barlow,sans-serif;padding:3px 4px;border-radius:4px;pointer-events:none;z-index:1}
 .lt{background:#ffe600;color:#111}.tx{background:#00c2d1;color:#04222a}
-.gn{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;padding:2px 6px 2px 3px;min-height:0;height:26px;border-radius:6px;border:2px solid #fff;background:var(--gun);color:#fff;font:700 12px/1 Barlow,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #000b;cursor:grab;touch-action:none;z-index:3}
-.gn svg{width:18px;height:18px}
-.gn .aim{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
-.gn .aim::before{content:"";position:absolute;left:-2px;top:-34px;width:4px;height:20px;background:#fff;border-radius:2px;box-shadow:0 0 2px #000}
-.gn .aim::after{content:"";position:absolute;left:-6px;top:-40px;border:6px solid transparent;border-bottom:9px solid #fff;filter:drop-shadow(0 0 1px #000)}
-.gn.drag{cursor:grabbing;z-index:9;transform:translate(-50%,-50%) scale(1.15)}
+.gn{position:absolute;transform:translate(-50%,-50%);width:calc(var(--ring) * .95);height:calc(var(--ring) * .95);min-width:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none;z-index:3;overflow:visible}
+.gn i{position:absolute;inset:0;border-radius:50%;border:2.5px solid #fff;background:var(--gun);box-shadow:0 1px 5px #000c}
+.gn.on i{background:var(--run)}
+.gn::before{content:"";position:absolute;inset:-10px;border-radius:50%}
+.gn .cone{position:absolute;left:50%;top:50%;width:calc(var(--ring) * 6);height:calc(var(--ring) * 6);transform:translate(-50%,-50%) rotate(var(--aim,0deg));pointer-events:none;overflow:visible}
+.gn .cone path{fill:url(#spray);stroke:#2f8fe0;stroke-width:1.6}
+.gn:not(.on) .cone{opacity:.5}
+.gn:not(.on) .cone path{stroke-dasharray:4 3}
+.gn span{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;background:#0c1522d9;color:#fff;font:700 11px/1.25 Barlow,sans-serif;padding:1px 5px;border-radius:5px;white-space:nowrap;pointer-events:none}
+.gn.drag{cursor:grabbing;z-index:9;transform:translate(-50%,-50%) scale(1.2)}
 .gn.sel{outline:3px solid #ffe600;outline-offset:2px}
 body.nohy .hy,body.nolt .lt,body.nolt .tx,body.nogn .gn{display:none}
 .hint{font-size:14px;color:var(--mute);margin:8px 2px 0}
@@ -92,7 +96,9 @@ dialog#wx::backdrop{background:#0c1522b3}
 #wcmp ul{margin:0 0 6px}
 .wxnow{margin:0 0 6px;font-size:15px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--off)}.dot.on{background:var(--run)}
-.gn.on{background:var(--run)}
+.gn.on .cone path{animation:spray 2.4s ease-in-out infinite}
+@keyframes spray{50%{opacity:.75}}
+@media (prefers-reduced-motion:reduce){.gn.on .cone path{animation:none}}
 .up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.up div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.up b{display:block;font-size:20px}.up span{font-size:13px;color:var(--mute)}
 .vrow{display:flex;gap:8px}
 .vrow.wrow{gap:4px}.vrow.wrow input{font-size:16px;font-weight:400;text-align:left;flex:1 1 0}.vrow.wrow select{flex:0 0 4.6em;padding:10px 2px}.vrow input{text-align:center;font-size:20px;font-weight:700}.vrow button{width:56px;font-size:22px}
@@ -137,7 +143,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 </head>
 <body>
 <header><div class="hd">
-  <div><h1>Frost Fire snowmaking</h1><p>Drag the snow guns to where they are on the hill and drop one on a hydrant to hook it up. Tap a gun to log how many valves are on; uptime adds up automatically. Tap a hydrant to log a check.</p></div>
+  <div><h1>Frost Fire snowmaking</h1></div>
   <div><div id="status">Loading…</div><a id="signin" href="/" hidden style="color:#fff;font-weight:600">Sign in again</a></div>
 </div></header>
 
@@ -158,24 +164,22 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 <section>
   <p id="nomap" hidden class="hint" style="color:var(--bad)">The map image did not load. Reload with signal.</p>
   <div class="mapwrap"><div id="compass" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#0c1522cc" stroke="#fff" stroke-width="2"/><g fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow,sans-serif"><text x="50" y="17">N</text><text x="50" y="94">S</text><text x="88" y="55">E</text><text x="12" y="55">W</text></g><g id="warrow" style="transform-origin:50px 50px"><path d="M50 22 L60 44 L53 42 L53 78 L47 78 L47 42 L40 44 Z" fill="#2f8fe0" stroke="#fff" stroke-width="1.5"/></g></svg><span id="wlabel">No wind logged</span></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="spray" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".5" stop-color="#bfe0ff" stop-opacity=".85"/><stop offset="1" stop-color="#5fb0ff" stop-opacity=".35"/></radialGradient></defs></svg>
   <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Snowmaking crew map of Frost Fire Park"><img id="klj" src="layout.jpg" alt="" aria-hidden="true"></div></div></div>
   <div class="key">
-    <span><i style="background:transparent;border:3px solid var(--run)"></i>Running</span>
-    <span><i style="background:transparent;border:3px solid var(--stby)"></i>Standby</span>
-    <span>No ring: off / not checked</span>
-    <span><i style="background:transparent;border:3px solid var(--bad)"></i>Problem</span>
-    <span><i style="background:#fff;border:2px solid var(--bad)"></i>Running, no check in 2 h</span>
-    <span><i style="background:var(--gun);border-radius:3px"></i>Gun off</span>
-    <span><i style="background:var(--run);border-radius:3px"></i>Gun running (valves on)</span>
+    <span><i style="background:var(--run)"></i>Running</span>
+    <span><i style="background:var(--stby)"></i>Standby</span>
+    <span><i style="background:var(--bad)"></i>Problem</span>
+    <span><i style="background:var(--gun)"></i>Gun off</span>
   </div>
-  <p class="hint">Base map: Aidan’s snowmaking crew map (imagery Esri, Maxar, Earthstar Geographics; trail data Frost Fire Park trail map, © OpenStreetMap contributors). Hydrant pins are his. Turn on “Pipe &amp; power layout” to see the KLJ pipe runs, circuits and lights, or “Edit hydrants” to move a pin.</p>
-  <details class="hint"><summary style="cursor:pointer;font-weight:600">Reference: KLJ snowmaking infrastructure layout (H1 to H33, circuits, pipe)</summary><img src="layout-sheet.jpg" alt="KLJ snowmaking infrastructure layout, aerial view" style="width:100%;margin-top:8px;border-radius:8px"></details>
+  
+  
 </section>
 
 <aside>
   <div class="card" id="hcard">
     <h2 id="hh">Pick a hydrant</h2>
-    <p class="empty" id="hempty">Tap a hydrant on the map to see its details and log a check.</p>
+    <p class="empty" id="hempty">Tap a hydrant to log a check.</p>
     <div id="hbody" hidden>
       <p class="meta" id="hmeta"></p>
       <form id="chk">
@@ -210,7 +214,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <div class="card" id="gcard">
     <h2>Snow guns</h2>
     <p class="wxnow" id="wxnow"></p>
-    <p class="meta">Drag a gun on the map to move it. Drop it on a hydrant to hook it up. Tap a gun to log its valves.</p>
+    <p class="meta">Drag a gun to move it. Tap it to log a check.</p>
     <div id="gform" hidden>
       <h2 id="gh" style="font-size:22px;color:var(--gun)"></h2>
       <p class="meta" id="gmeta"></p>
@@ -249,12 +253,12 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 
 <section class="log">
   <h2>Gun uptime</h2>
-  <p class="hint" style="margin-top:-6px">A gun counts as running from a log with valves on until a log that turns it off. Moving a running gun logs it as off.</p>
+  
   <div class="scroll"><table class="stack"><thead><tr><th>Gun</th><th>Hydrant</th><th>Now</th><th>This run</th><th>Today</th><th>Season</th></tr></thead><tbody id="uprows"></tbody></table></div>
   <p id="noup" class="hint">No guns placed yet.</p>
   <h2 style="margin-top:24px">Weather checks</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Wet bulb °F</th><th>Change</th><th>Temp °F</th><th>RH %</th><th>Wind mph</th><th>Dir</th><th>Source</th><th>By</th></tr></thead><tbody id="wxrows"></tbody></table></div>
-  <p id="nowx" class="hint">No weather checks yet. Tap “Weather check” before a gun round.</p>
+  <p id="nowx" class="hint">No weather checks yet.</p>
   <h2 style="margin-top:24px">Check log</h2>
   <div class="filt">
     <select id="f-h" aria-label="Filter by hydrant"><option value="">All hydrants</option></select>

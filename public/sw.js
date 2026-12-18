@@ -1,7 +1,7 @@
 // Offline support: keeps the app (page, script, map images) on the phone so it opens with no signal.
 // API calls are never cached; the page keeps unsent checks in its own outbox and syncs them later.
-const CACHE = "ffs-v6";
-const SHELL = ["/", "/app.js", "/map.jpg", "/layout.jpg", "/layout-sheet.jpg", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
+const CACHE = "ffs-v7";
+const SHELL = ["/", "/app.js", "/map.jpg", "/layout.jpg", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => {})))));
