@@ -1,0 +1,35 @@
+{
+  "source": "USGS The National Map, USGSNAIPImagery ImageServer (USDA-FSA-APFO NAIP)",
+  "license": "Public domain (US Government work)",
+  "imagery": "NAIP tile m_4809808_sw_14_060_20230917, acquired 2023-09-17, native 0.6 m, 4-band CNIR (natural color RGB exported)",
+  "imagery_year": 2023,
+  "acquisition_date": "2023-09-17",
+  "center_wgs84": {
+    "lon": -98.0668,
+    "lat": 48.9112
+  },
+  "bbox_wgs84": {
+    "west": -98.0777346,
+    "south": 48.9058098,
+    "east": -98.0558654,
+    "north": 48.9165896
+  },
+  "bbox_3857": {
+    "xmin": -10917963.47,
+    "ymin": 6258894.38,
+    "xmax": -10915529.01,
+    "ymax": 6260720.23
+  },
+  "spatial_reference": "EPSG:3857 (Web Mercator), north up",
+  "ground_size_m": {
+    "width": 1600,
+    "height": 1200
+  },
+  "image_size_px": {
+    "width": 4000,
+    "height": 3000
+  },
+  "ground_m_per_px": 0.4,
+  "url": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=-10917963.47%2C6258894.38%2C-10915529.01%2C6260720.23&bboxSR=3857&imageSR=3857&size=4000%2C3000&format=jpg&compressionQuality=90&interpolation=RSP_BilinearInterpolation&f=image",
+  "downloaded": "2026-12-18"
+}
