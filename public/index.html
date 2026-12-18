@@ -115,6 +115,9 @@ div.f{font-size:14px;font-weight:600;margin:10px 0 4px}
 #guns button{min-height:36px;padding:0 10px;font-size:14px}
 .log{max-width:1400px;margin:auto;padding:0 16px 48px}
 .log h2{font-size:32px;margin:8px 0 10px}
+.fold{border-top:1px solid #0002;padding:4px 0}.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px}
+.fold summary::-webkit-details-marker{display:none}.fold summary h2{display:inline;margin:8px 0}
+.fold summary::before{content:"\25B8";font-size:22px;transition:transform .15s}.fold[open] summary::before{transform:rotate(90deg)}
 .filt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .filt>*{width:auto;flex:1 1 160px}
 table{width:100%;border-collapse:collapse;background:var(--card)}
@@ -225,14 +228,13 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 </main>
 
 <section class="log">
-  <h2>Gun uptime</h2>
-  
+  <details class="fold"><summary><h2>Gun uptime</h2></summary>
   <div class="scroll"><table class="stack"><thead><tr><th>Gun</th><th>Hydrant</th><th>Now</th><th>This run</th><th>Today</th><th>Season</th></tr></thead><tbody id="uprows"></tbody></table></div>
-  <p id="noup" class="hint">No guns placed yet.</p>
-  <h2 style="margin-top:24px">Weather <small style="font-size:15px;font-weight:500;color:var(--mute)">Walhalla station, logged every 15 min</small></h2>
+  <p id="noup" class="hint">No guns on the map yet.</p></details>
+  <details class="fold"><summary><h2>Weather <small style="font-size:15px;font-weight:500;color:var(--mute)">Walhalla station, every 15 min</small></h2></summary>
   <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Wet bulb °F</th><th>Change</th><th>Temp °F</th><th>RH %</th><th>Wind mph</th><th>Dir</th><th>Source</th><th>By</th></tr></thead><tbody id="wxrows"></tbody></table></div>
-  <p id="nowx" class="hint">No readings yet.</p>
-  <h2 style="margin-top:24px">Check log</h2>
+  <p id="nowx" class="hint">No readings yet.</p></details>
+  <details class="fold"><summary><h2>Check log</h2></summary>
   <div class="filt">
     <select id="f-h" aria-label="Filter by hydrant"><option value="">All hydrants</option></select>
     <select id="f-t" aria-label="Filter by type"><option value="">Gun checks and moves</option><option value="check">Gun checks</option><option value="move">Gun moves only</option></select>
@@ -241,7 +243,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   </div>
   <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Hydrant</th><th>Status</th><th>Gun</th><th>Valves</th><th>Pointed</th><th>Wet bulb °F</th><th>Wind</th><th>Snow</th><th>Notes</th><th>By</th></tr></thead><tbody id="rows"></tbody></table></div>
   <p id="nolog">No checks logged yet.</p>
-  <p class="hint" id="more"></p>
+  <p class="hint" id="more"></p></details>
 </section>
 <div id="toast" role="status"></div>
 
