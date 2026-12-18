@@ -9,7 +9,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="A ski hill snowmaking map and check log. The crew drags snow gun markers onto numbered hydrants on an aerial infrastructure layout, taps a hydrant to log a check with status, valve stage, wet bulb and pressure, and reviews or exports the shared log. Dark slate and ice blue with orange gun markers, like a utility or operations map.">
+<meta name="description" content="A ski hill snowmaking map and check log. The crew drags snow gun markers onto numbered hydrants on an aerial map, taps a hydrant to log a check with status, valve stage, wet bulb and pressure, and reviews or exports the shared log. Dark slate and ice blue with orange gun markers, like a utility or operations map.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0c1522);--card:light-dark(#fff,#142236);--ink:light-dark(#0f1b2b,#e8eef7);--mute:light-dark(#566479,#9fb0c6);--line:light-dark(#d3dbe6,#26384f);--ice:#2f8fe0;--gun:#ff7a1a;--run:#1fa35b;--stby:#e0a800;--off:#8592a3;--bad:#e23b3b}
@@ -39,9 +39,10 @@ main{max-width:1400px;margin:auto;padding:16px;display:grid;gap:16px;grid-templa
 .mapbox{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0c1522;max-height:82vh}
 #map{position:relative;width:100%;user-select:none;-webkit-user-select:none;--ring:18px}
 #map img{display:block;width:100%;pointer-events:none}
-#klj{position:absolute;left:0;top:0;width:100%!important;height:100%;opacity:.7;mix-blend-mode:multiply}
-body:not(.klj) #klj{display:none}
 #map.placing{cursor:crosshair}
+body:not(.moving) .gn{cursor:pointer;touch-action:auto}
+body.moving .gn i{outline:3px solid #ffb02e;outline-offset:2px}
+#movegun[aria-pressed=true]{background:#ffb02e;color:#111;border-color:#ffb02e}
 .hy{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:1.5px solid #fff;background:var(--off);color:#fff;font:700 8px/15px Barlow,sans-serif;text-align:center;padding:0;min-height:0;box-shadow:0 1px 4px #000a;z-index:2}
 .hy.running{background:var(--run)}.hy.standby{background:var(--stby);color:#111}.hy.problem{background:var(--bad)}
 .hy.stale::after{content:"";position:absolute;right:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#fff;border:1.5px solid var(--bad)}
@@ -157,11 +158,10 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 </div></header>
 
 <div class="bar"><div class="bi">
-  <button id="addgun" aria-pressed="false">+ Place a gun</button>
+  <button id="movegun" aria-pressed="false">Move guns</button>
   <button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button>
   <label><input type="checkbox" id="l-hy" checked> Hydrants in use</label>
   <label><input type="checkbox" id="l-gn" checked> Guns</label>
-  <label><input type="checkbox" id="l-klj"> Pipe &amp; power layout</label>
   <span class="sp"></span>
   <span id="summary"></span>
 </div></div>
@@ -171,7 +171,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <p id="nomap" hidden class="hint" style="color:var(--bad)">The map image did not load. Reload with signal.</p>
   <div class="mapwrap"><div id="compass" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#0c1522cc" stroke="#fff" stroke-width="2"/><g fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow,sans-serif"><text x="50" y="17">N</text><text x="50" y="94">S</text><text x="88" y="55">E</text><text x="12" y="55">W</text></g><g id="warrow" style="transform-origin:50px 50px"><path d="M50 22 L60 44 L53 42 L53 78 L47 78 L47 42 L40 44 Z" fill="#2f8fe0" stroke="#fff" stroke-width="1.5"/></g></svg><span id="wlabel">No wind logged</span><span id="wbl" hidden></span></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="spray" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".5" stop-color="#bfe0ff" stop-opacity=".85"/><stop offset="1" stop-color="#5fb0ff" stop-opacity=".35"/></radialGradient></defs></svg>
-  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Snowmaking crew map of Frost Fire Park"><img id="klj" src="layout.jpg" alt="" aria-hidden="true"><div id="store" aria-hidden="true"><b>Broken / storage</b></div></div></div></div>
+  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Snowmaking crew map of Frost Fire Park"><div id="store" aria-hidden="true"><b>Broken / storage</b></div></div></div></div>
   <div class="key">
     <span><i style="background:transparent;border:3px solid var(--run)"></i>Hydrant in use</span>
     <span><i style="background:var(--run)"></i>Gun running</span>
@@ -219,7 +219,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
       <hr style="border:0;border-top:1px solid var(--line);margin:14px 0 4px">
     </div>
     <ul class="mini" id="guns"></ul>
-    <p class="empty" id="nogun">No guns placed yet. Use “Place a gun”.</p>
+    <p class="empty" id="nogun">No guns on the map yet.</p>
   </div>
 </aside>
 </main>

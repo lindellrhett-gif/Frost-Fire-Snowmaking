@@ -14,7 +14,7 @@ let me='';
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 
 /* ---------- state ---------- */
-let db=null,H={},G={},LOG=[],WX=[],sel=null,gsel=null,placing=false,editing=false,adding=false,zoom=1;
+let db=null,H={},G={},LOG=[],WX=[],sel=null,gsel=null,placing=false,moving=false,editing=false,adding=false,zoom=1;
 const cleanH=h=>({name:String(h.name||''),trail:String(h.trail||''),type:String(h.type||'Air & water'),notes:String(h.notes||''),x:+h.x||0,y:+h.y||0,n:+h.n||0});
 const hList=()=>Object.values(H).sort((a,b)=>a.n-b.n);
 const hName=id=>H[id]?.name||id||'';
@@ -120,7 +120,7 @@ function nearest(p){const r=map.getBoundingClientRect();let best=null,bd=1e9;for
 let drag=null,hdrag=null,placedAt=0;
 map.addEventListener('pointerdown',e=>{
   const g=e.target.closest('.gn');
-  if(g){drag={id:g.dataset.g,el:g,sx:e.clientX,sy:e.clientY,moved:false};g.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(g){drag={id:g.dataset.g,el:g,sx:e.clientX,sy:e.clientY,moved:false,locked:!moving};if(moving){g.setPointerCapture(e.pointerId);e.preventDefault()}return}
   const hb=e.target.closest('.hy');
   if(hb&&editing){hdrag={id:hb.dataset.h,el:hb,sx:e.clientX,sy:e.clientY,moved:false};hb.setPointerCapture(e.pointerId);e.preventDefault();return}
   if(placing){e.preventDefault();placedAt=Date.now();placeGun(pos(e));return}
@@ -130,6 +130,7 @@ map.addEventListener('pointerdown',e=>{
 map.addEventListener('pointermove',e=>{
   const d=drag||hdrag;if(!d)return;
   if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6)return;
+  if(d.locked){drag=null;return} // guns only move in Move guns mode; let the page scroll instead
   d.moved=true;d.el.classList.add('drag');
   const p=pos(e);d.el.style.left=p.x*100+'%';d.el.style.top=p.y*100+'%';
 });
@@ -198,11 +199,12 @@ let ht={};
 
 /* modes */
 function setMode(m){
-  placing=m==='gun';adding=m==='hyd';
-  $('addgun').setAttribute('aria-pressed',placing);$('addgun').textContent=placing?'Tap the map to place':'+ Place a gun';
+  placing=m==='gun';adding=m==='hyd';moving=m==='move';
+  $('movegun').setAttribute('aria-pressed',moving);$('movegun').textContent=moving?'Done moving':'Move guns';
+  document.body.classList.toggle('moving',moving);
   map.classList.toggle('placing',placing||adding);
 }
-$('addgun').onclick=()=>setMode(placing?'':'gun');
+$('movegun').onclick=()=>setMode(moving?'':'move');
 addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 
 /* hydrant hookup */
@@ -318,7 +320,6 @@ const setZoom=z=>{zoom=Math.min(4,Math.max(1,z));map.style.width=zoom*100+'%';ri
 $('zi').onclick=()=>setZoom(zoom+.5);$('zo').onclick=()=>setZoom(zoom-.5);
 const layer=(id,cls)=>{const f=()=>document.body.classList.toggle(cls,!$(id).checked);$(id).onchange=f;f()};
 layer('l-hy','nohy');layer('l-gn','nogn');
-{const f=()=>document.body.classList.toggle('klj',$('l-klj').checked);$('l-klj').onchange=f;f()}
 for(const i of['f-h','f-t','f-d'])$(i).addEventListener('input',renderLog);
 $('csv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',fd=$('f-d').value;
