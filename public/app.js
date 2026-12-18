@@ -85,33 +85,20 @@ function renderGuns(){
     const R=gunRun(gf.id);
     $('gh').textContent=gf.name||'Gun';
     $('gmeta').textContent=[stored(gf)?'Broken / in storage':gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`On, ${R.valves} valve${R.valves===1?'':'s'}, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
-    {const w=lastWx(),lc=R.last,pw=lc?WX.find(x=>x.t<=lc.t):null;
-     $('gwx').innerHTML=w?wxCompare(w,pw&&pw!==w?pw:null)+`<p class="meta" style="margin-top:-4px">${esc(w.source||'Weather')} · ${ago(w.t)}</p>`:'<p class="meta">Waiting for the first weather reading.</p>'}
     $('gup').innerHTML=`<div><b>${hrs(R.today)}</b><span>today</span></div><div><b>${hrs(R.total)}</b><span>season</span></div>`;
-    if($("gform").dataset.g!==gf.id){setState(R.on?String(R.valves):'off');$('v-aim').value=R.aim||'';autoWx('v');$("gform").dataset.g=gf.id}
+    if($("gform").dataset.g!==gf.id){setState(R.on?String(R.valves):'off');$('v-aim').value=R.aim||'';$("gform").dataset.g=gf.id}
     const RL=LOG.filter(l=>l.gun===gf.id).slice(0,6);
     $('grecent').innerHTML=RL.length?RL.map(l=>`<li>${fmt(l.t)} ${l.kind==='move'?'<span class="pill move">moved</span> '+esc(l.notes):`<span class="pill ${isOn(l)?'running':'off'}">${isOn(l)?'on · '+valvesOf(l)+' valves':'off'}</span> ${l.aim?'pointed '+esc(l.aim)+' · ':''}${l.wb?'wb '+esc(l.wb)+'° · ':''}${l.windMph?'wind '+esc(l.windMph)+' '+esc(l.windDir)+' · ':''}${esc(l.hydrant)} ${l.notes?'· '+esc(l.notes):''}`} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>Nothing logged yet.</li>';
   }
-  const cur=$('c-gun').dataset.h===sel?$('c-gun').value:'';$('c-gun').dataset.h=sel||'';
-  $('c-gun').innerHTML='<option value="">None (not in use)</option>'+L.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}${g.hydrant&&g.hydrant!==sel?' (now on '+esc(hName(g.hydrant))+')':''}</option>`).join('');
-  const onH=sel&&L.find(g=>g.hydrant===sel);
-  $('c-gun').value=G[cur]?cur:(onH?onH.id:'');
+
 }
-function renderCard(){
-  const h=H[sel];$('hbody').hidden=!h;$('hempty').hidden=!!h;
-  $('hh').textContent=h?`Hydrant ${h.name||'#'+h.n}`:'Pick a hydrant';
-  if(!h)return;
-  const guns=Object.values(G).filter(g=>g.hydrant===h.id).map(g=>g.name).join(', ');
-  $('hmeta').innerHTML=`${h.trail?esc(h.trail)+' · ':''}${guns?'<span class="pill running">In use</span> '+esc(guns):'<span class="pill">Not in use</span>'}`;
-  const R=LOG.filter(l=>l.hid===h.id&&l.kind==='move').slice(0,5);
-  $('hrecent').innerHTML=R.length?R.map(l=>`<li>${fmt(l.t)} ${esc(l.notes)} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>No hookups logged yet.</li>';
-}
+function renderCard(){}
 function filtered(){const fh=$('f-h').value,ft=$('f-t').value,fd=$('f-d').value;return LOG.filter(l=>(!fh||l.hid===fh||l.gun===fh)&&(!ft||l.kind===ft)&&(!fd||localDay(l.t)===fd))}
 function renderLog(){
   const R=filtered(),show=R.slice(0,300);
   $('rows').innerHTML=show.map(l=>{const hn=esc(l.hydrant||hName(l.hid)||'–');return l.kind==='move'
    ?`<tr><td>${fmt(l.t)}</td><td class="h" data-h="${esc(l.hid)}">${hn}</td><td><span class="pill move">gun moved</span></td><td>${esc(l.gunName||gunName(l.gun))}</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${esc(l.notes)}</td><td>${esc(l.by)}</td></tr>`
-   :`<tr><td>${fmt(l.t)}</td><td class="h" data-h="${esc(l.hid)}">${hn}</td><td><span class="pill ${esc(l.status)}">${esc(l.status)}</span></td><td>${esc(l.gunName||gunName(l.gun))}</td><td>${l.gun&&l.stage!==''?valvesOf(l):esc(l.stage)}</td><td>${esc(l.aim)}</td><td>${esc(l.wb)}</td><td>${l.windMph||l.windDir?esc(l.windMph)+' '+esc(l.windDir):''}</td><td>${esc(l.psi)}</td><td>${esc(l.q)}</td><td>${esc(l.notes)}</td><td>${esc(l.by)}</td></tr>`}).join('');
+   :`<tr><td>${fmt(l.t)}</td><td class="h" data-h="${esc(l.hid)}">${hn}</td><td><span class="pill ${esc(l.status)}">${esc(l.status)}</span></td><td>${esc(l.gunName||gunName(l.gun))}</td><td>${l.gun&&l.stage!==''?valvesOf(l):esc(l.stage)}</td><td>${esc(l.aim)}</td><td>${esc(l.wb)}</td><td>${l.windMph||l.windDir?esc(l.windMph)+' '+esc(l.windDir):''}</td><td>${esc(l.q)}</td><td>${esc(l.notes)}</td><td>${esc(l.by)}</td></tr>`}).join('');
   $('nolog').hidden=R.length>0;
   $('more').textContent=R.length>300?`Showing the newest 300 of ${R.length}. Use the filters or download the CSV for the rest.`:'';
 }
@@ -123,8 +110,7 @@ function renderUp(){
 function renderAll(){renderGuns();renderHyd();renderCard();renderLog();renderUp();renderWx()}
 
 /* ---------- selection ---------- */
-function pick(id){const ch=id!==sel;sel=id;if(id)gsel=null;renderAll();if(id&&innerWidth<=980)$('hcard').scrollIntoView({block:'start',behavior:'smooth'})}
-$('hclose').onclick=()=>{sel=null;renderAll()};
+function pick(id){sel=null;if(!id||!H[id])return;const gs=Object.values(G).filter(g=>g.hydrant===id).map(g=>g.name);toast(`${hName(id)}${H[id].trail?' ('+H[id].trail+')':''}: ${gs.length?'in use, '+gs.join(', '):'not in use'}`)}
 $('rows').addEventListener('click',e=>{const c=e.target.closest('td.h');if(c&&H[c.dataset.h]){pick(c.dataset.h);map.querySelector(`.hy[data-h="${c.dataset.h}"]`)?.scrollIntoView({block:'center',inline:'center'})}});
 $('guns').addEventListener('click',e=>{const b=e.target.closest('[data-find]');if(!b)return;gsel=b.dataset.find;sel=null;renderAll();map.querySelector(`.gn[data-g="${gsel}"]`)?.scrollIntoView({block:'center',inline:'center'})});
 
@@ -195,8 +181,8 @@ function setState(v){vstate=v;for(const b of $('vstate').children)b.setAttribute
 $('vstate').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setState(b.dataset.v)});
 function logValves(v,notes){
   const g=G[gsel];if(!g)return;const on=v!=='off';
-  addLog({kind:'check',hid:g.hydrant||'',hydrant:hName(g.hydrant),status:on?'running':'off',stage:on?v:'',wb:$('v-wb').value,windMph:$('v-ws').value,windDir:$('v-wd').value,psi:$('v-psi').value,q:$('v-q').value,aim:$('v-aim').value,gun:g.id,gunName:g.name,notes});
-  $('v-psi').value='';$('v-q').value='';
+  addLog({kind:'check',hid:g.hydrant||'',hydrant:hName(g.hydrant),status:on?'running':'off',stage:on?v:'',...wxNow(),q:$('v-q').value,aim:$('v-aim').value,gun:g.id,gunName:g.name,notes});
+  $('v-q').value='';
   toast(on?`${g.name}: on, ${v} valve${v==='1'?'':'s'}${$('v-aim').value?', pointed '+$('v-aim').value:''}`:`${g.name} off`);
 }
 $('vform').addEventListener('submit',e=>{e.preventDefault();logValves(vstate,$('v-notes').value.trim());$('v-notes').value=''});
@@ -220,19 +206,9 @@ $('addgun').onclick=()=>setMode(placing?'':'gun');
 addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 
 /* hydrant hookup */
-$('hsave').onclick=()=>{
-  const h=H[sel];if(!h)return;const gid=$('c-gun').value;
-  for(const g of Object.values(G))if(g.hydrant===h.id&&g.id!==gid){
-    if(gunRun(g.id).on)addLog({kind:'check',hid:h.id,hydrant:hName(h.id),status:'off',stage:'0',gun:g.id,gunName:g.name,notes:'Turned off to unhook'});
-    g.hydrant='';g.moved=Date.now();saveGun(g);addLog({kind:'move',hid:h.id,hydrant:hName(h.id),gun:g.id,gunName:g.name,notes:`${g.name} unhooked from ${hName(h.id)}`});
-  }
-  if(gid&&G[gid]&&G[gid].hydrant!==h.id)dropGun(gid,{x:h.x+0.012,y:h.y+0.032});
-  $('c-gun').dataset.h='';renderAll();toast(gid?`${gunName(gid)} hooked up to ${hName(h.id)}`:`${hName(h.id)} not in use`);
-};
 
 /* ---------- weather (logged automatically from the Walhalla station every 15 min) ---------- */
 $('v-aim').innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
-for(const k of['v-wd'])$(k).innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
 const nOr=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
 const f1=n=>Math.round(n*10)/10;
 const lastWx=()=>WX[0];
@@ -250,17 +226,9 @@ function wxCompare(cur,prev){
     out.push(`<li>${t} ${pw!==null?when:''}</li>`)}
   return out.length?'<ul class="mini">'+out.join('')+'</ul>':'';
 }
-/* Auto-fill wet bulb and wind on checks: the latest weather check if under 2 h old, else a fresh NWS reading. */
+// Wet bulb and wind saved with each gun check: the latest Walhalla reading if it is under 2 h old.
+function wxNow(){const w=lastWx(),n=nwsCache&&(!w||nwsCache.at>w.t)?nwsCache:w;return n&&Date.now()-(n.at||n.t)<7200000?{wb:String(n.wbF??''),windMph:String(n.windMph??''),windDir:n.windDir||''}:{}}
 let nwsCache=null;
-async function autoWx(pfx){
-  const set=(o,src)=>{$(pfx+'-wb').value=o.wbF??'';$(pfx+'-ws').value=o.windMph??'';$(pfx+'-wd').value=o.windDir||'';if($(pfx+'-src'))$(pfx+'-src').textContent=src};
-  const w=lastWx();
-  if(w&&Date.now()-w.t<7200000){set(w,`Wet bulb and wind from ${w.source||'the weather station'}, ${ago(w.t)}.`);return}
-  if(nwsCache&&Date.now()-nwsCache.got<600000){set(nwsCache,`Wet bulb and wind from NWS ${nwsCache.station}, ${ago(nwsCache.at)}.`);return}
-  if($(pfx+'-src'))$(pfx+'-src').textContent='Getting wet bulb and wind…';
-  try{const r=await api('weather');nwsCache={...r,got:Date.now()};set(r,`Wet bulb and wind from NWS ${r.station}, ${ago(r.at)}.`)}
-  catch(e){if($(pfx+'-src'))$(pfx+'-src').textContent='No weather reading available. Type wet bulb and wind in.'}
-}
 function renderWx(){
   const w=lastWx();
   $('wxnow').innerHTML=w?`<b>Wet bulb ${esc(w.wbF||'–')}°F</b> · wind ${esc(w.windMph||'–')} mph ${esc(w.windDir)} · ${ago(w.t)}${Date.now()-w.t>3600000?' <span class="pill standby">old reading</span>':''}`:'No weather logged yet';

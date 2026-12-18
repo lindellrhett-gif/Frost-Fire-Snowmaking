@@ -183,19 +183,6 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 </section>
 
 <aside>
-  <div class="card" id="hcard">
-    <h2 id="hh">Pick a hydrant</h2>
-    <p class="empty" id="hempty">Tap a hydrant to see or change which gun is hooked up.</p>
-    <div id="hbody" hidden>
-      <p class="meta" id="hmeta"></p>
-      <label class="f" for="c-gun">Gun hooked up</label>
-      <select id="c-gun"></select>
-      <div class="row"><button class="pri" type="button" id="hsave">Save</button><button type="button" id="hclose">Close</button></div>
-      <h2 style="font-size:18px;margin-top:14px">Recent at this hydrant</h2>
-      <ul class="mini" id="hrecent"></ul>
-    </div>
-  </div>
-
   <div class="card" id="gcard">
     <h2>Snow guns</h2>
     <p class="wxnow" id="wxnow"></p>
@@ -203,7 +190,6 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
     <div id="gform" hidden>
       <h2 id="gh" style="font-size:22px;color:var(--gun)"></h2>
       <p class="meta" id="gmeta"></p>
-      <div id="gwx"></div>
       <div class="up" id="gup"></div>
       <form id="vform">
         <div class="f" id="v-lbl">Gun state</div>
@@ -216,12 +202,8 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
         </div>
         <div class="two">
           <div><label class="f" for="v-aim">Gun pointed</label><select id="v-aim"></select></div>
-          <div><label class="f" for="v-wb">Wet bulb (°F)</label><input id="v-wb" type="number" inputmode="decimal" step="0.1"></div>
-          <div><label class="f" for="v-ws">Wind (mph)</label><div class="vrow wrow"><input id="v-ws" type="number" inputmode="decimal" step="0.1"><select id="v-wd" aria-label="Wind direction" ></select></div></div>
-          <div><label class="f" for="v-psi">Water (psi)</label><input id="v-psi" type="number" inputmode="numeric"></div>
           <div><label class="f" for="v-q">Snow quality</label><select id="v-q"><option value="">–</option><option>Dry</option><option>Good</option><option>Wet</option></select></div>
         </div>
-        <p class="meta" id="v-src" style="margin-top:6px"></p>
         <label class="f" for="v-notes">Issue / action taken</label><input id="v-notes" autocomplete="off">
         <div class="row"><button class="pri" type="submit">Log gun check</button></div>
       </form>
@@ -257,7 +239,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
     <input id="f-d" type="date" aria-label="Filter by date">
     <button id="csv">Download CSV</button>
   </div>
-  <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Hydrant</th><th>Status</th><th>Gun</th><th>Valves</th><th>Pointed</th><th>Wet bulb °F</th><th>Wind</th><th>psi</th><th>Snow</th><th>Notes</th><th>By</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Hydrant</th><th>Status</th><th>Gun</th><th>Valves</th><th>Pointed</th><th>Wet bulb °F</th><th>Wind</th><th>Snow</th><th>Notes</th><th>By</th></tr></thead><tbody id="rows"></tbody></table></div>
   <p id="nolog">No checks logged yet.</p>
   <p class="hint" id="more"></p>
 </section>
