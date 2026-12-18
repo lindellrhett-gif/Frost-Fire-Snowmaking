@@ -48,9 +48,7 @@ body:not(.klj) #klj{display:none}
 .hy.edit{cursor:grab;touch-action:none}.hy.park{border-style:dashed}
 .hy.sel{outline:3px solid #ffe600;outline-offset:2px;z-index:4}
 body:not(.editing) .hy{width:var(--ring);height:var(--ring);background:transparent!important;color:transparent!important;border:3px solid transparent;box-shadow:none}
-body:not(.editing) .hy.running{border-color:var(--run);box-shadow:0 0 0 2px #fff}
-body:not(.editing) .hy.standby{border-color:var(--stby);box-shadow:0 0 0 2px #fff}
-body:not(.editing) .hy.problem{border-color:var(--bad);box-shadow:0 0 0 2px #fff}
+body:not(.editing) .hy.inuse{border-color:var(--run);box-shadow:0 0 0 2px #fff}
 body:not(.editing) .hy.sel{outline-offset:0}
 .lt,.tx{position:absolute;transform:translate(-50%,-50%);font:700 10px/1 Barlow,sans-serif;padding:3px 4px;border-radius:4px;pointer-events:none;z-index:1}
 .lt{background:#ffe600;color:#111}.tx{background:#00c2d1;color:#04222a}
@@ -151,11 +149,9 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <button id="wxbtn" class="pri">Weather check</button>
   <button id="addgun" aria-pressed="false">+ Place a gun</button>
   <button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button>
-  <label><input type="checkbox" id="l-hy" checked> Hydrant status</label>
+  <label><input type="checkbox" id="l-hy" checked> Hydrants in use</label>
   <label><input type="checkbox" id="l-gn" checked> Guns</label>
   <label><input type="checkbox" id="l-klj"> Pipe &amp; power layout</label>
-  <button id="edit" aria-pressed="false">Edit hydrants</button>
-  <button id="addh" hidden>+ Add hydrant</button>
   <span class="sp"></span>
   <span id="summary"></span>
 </div></div>
@@ -167,9 +163,8 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="spray" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".5" stop-color="#bfe0ff" stop-opacity=".85"/><stop offset="1" stop-color="#5fb0ff" stop-opacity=".35"/></radialGradient></defs></svg>
   <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Snowmaking crew map of Frost Fire Park"><img id="klj" src="layout.jpg" alt="" aria-hidden="true"></div></div></div>
   <div class="key">
-    <span><i style="background:var(--run)"></i>Running</span>
-    <span><i style="background:var(--stby)"></i>Standby</span>
-    <span><i style="background:var(--bad)"></i>Problem</span>
+    <span><i style="background:transparent;border:3px solid var(--run)"></i>Hydrant in use</span>
+    <span><i style="background:var(--run)"></i>Gun running</span>
     <span><i style="background:var(--gun)"></i>Gun off</span>
   </div>
   
@@ -179,34 +174,13 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 <aside>
   <div class="card" id="hcard">
     <h2 id="hh">Pick a hydrant</h2>
-    <p class="empty" id="hempty">Tap a hydrant to log a check.</p>
+    <p class="empty" id="hempty">Tap a hydrant to see or change which gun is hooked up.</p>
     <div id="hbody" hidden>
       <p class="meta" id="hmeta"></p>
-      <form id="chk">
-        <div class="two">
-          <div><label class="f" for="c-status">Status</label>
-          <select id="c-status"><option value="running">Running</option><option value="standby">Standby</option><option value="off">Off</option><option value="problem">Problem</option></select></div>
-          <div><label class="f" for="c-stage">Valves on</label>
-          <select id="c-stage"><option value="">–</option><option value="0">0 (off)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
-          <div><label class="f" for="c-wb">Wet bulb (°F)</label><input id="c-wb" type="number" inputmode="decimal" step="0.1"></div>
-          <div><label class="f" for="c-ws">Wind (mph)</label><div class="vrow wrow"><input id="c-ws" type="number" inputmode="decimal" step="0.1"><select id="c-wd" aria-label="Wind direction" ></select></div></div>
-          <div><label class="f" for="c-psi">Water (psi)</label><input id="c-psi" type="number" inputmode="numeric"></div>
-          <div><label class="f" for="c-q">Snow quality</label>
-          <select id="c-q"><option value="">–</option><option>Dry</option><option>Good</option><option>Wet</option></select></div>
-          <div><label class="f" for="c-gun">Gun</label><select id="c-gun"></select></div>
-        </div>
-        <label class="f" for="c-notes">Issue / action taken</label><textarea id="c-notes"></textarea>
-        <div class="row"><button class="pri" type="submit">Log check</button><button type="button" id="hclose">Close</button></div>
-      </form>
-      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Hydrant details</summary>
-        <button type="button" id="hdel" hidden style="color:var(--bad);margin-top:10px">Delete hydrant</button>
-        <label class="f" for="h-name">Hydrant number / name</label><input id="h-name" autocomplete="off">
-        <label class="f" for="h-trail">Trail</label><input id="h-trail" list="trails">
-        <label class="f" for="h-type">Type</label><select id="h-type"><option>Air &amp; water</option><option>Water only</option><option>Air only</option><option>Drain / valve</option><option>Other</option></select>
-        <datalist id="trails"></datalist>
-        <label class="f" for="h-notes">Notes (valve location, hose, quirks, staging)</label><textarea id="h-notes"></textarea>
-      </details>
-      <h2 style="font-size:20px;margin-top:14px">Recent at this hydrant</h2>
+      <label class="f" for="c-gun">Gun hooked up</label>
+      <select id="c-gun"></select>
+      <div class="row"><button class="pri" type="button" id="hsave">Save</button><button type="button" id="hclose">Close</button></div>
+      <h2 style="font-size:18px;margin-top:14px">Recent at this hydrant</h2>
       <ul class="mini" id="hrecent"></ul>
     </div>
   </div>
@@ -262,7 +236,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <h2 style="margin-top:24px">Check log</h2>
   <div class="filt">
     <select id="f-h" aria-label="Filter by hydrant"><option value="">All hydrants</option></select>
-    <select id="f-t" aria-label="Filter by type"><option value="">Checks and moves</option><option value="check">Checks and valve logs</option><option value="move">Gun moves only</option></select>
+    <select id="f-t" aria-label="Filter by type"><option value="">Gun checks and moves</option><option value="check">Gun checks</option><option value="move">Gun moves only</option></select>
     <input id="f-d" type="date" aria-label="Filter by date">
     <button id="csv">Download CSV</button>
   </div>

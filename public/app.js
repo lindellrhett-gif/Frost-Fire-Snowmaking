@@ -12,7 +12,6 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let me='';
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-$('trails').innerHTML=TRAILS.map(t=>`<option value="${esc(t)}">`).join('');
 
 /* ---------- state ---------- */
 let db=null,H={},G={},LOG=[],WX=[],sel=null,gsel=null,placing=false,editing=false,adding=false,zoom=1;
@@ -49,12 +48,13 @@ function renderHyd(){
     if(!b){b=document.createElement('button');b.dataset.h=h.id;map.append(b)}
     if(!(hdrag&&hdrag.id===h.id)){b.style.left=h.x*100+'%';b.style.top=h.y*100+'%'}
     b.textContent=short(h);
-    const c=lastCheck(h.id),s=c?c.status:'off';
-    b.className='hy '+s+(s==='running'&&c&&Date.now()-c.t>7200000?' stale':'')+(h.id===sel?' sel':'')+(editing?' edit':'')+(parked(h)?' park':'');
-    b.setAttribute('aria-label','Hydrant '+(h.name||h.n));
-    if(s==='running')run++;if(s==='problem')prob++;
+    const use=Object.values(G).some(g=>g.hydrant===h.id);
+    b.className='hy'+(use?' inuse':'')+(h.id===sel?' sel':'');
+    b.setAttribute('aria-label','Hydrant '+(h.name||h.n)+(use?', in use':', not in use'));
+    if(use)run++;
   }
-  $('summary').textContent=`${hList().length} hydrants · ${run} running · ${prob} problem · ${Object.keys(G).length} guns`;
+  prob=Object.keys(G).filter(id=>gunRun(id).on).length;
+  $('summary').textContent=`${hList().length} hydrants · ${run} in use · ${Object.keys(G).length} guns · ${prob} running`;
   const gl=Object.values(G).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));
   const opts='<option value="">All guns and hydrants</option>'+(gl.length?'<optgroup label="Guns">'+gl.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="Hydrants">'+hList().map(h=>`<option value="${esc(h.id)}">${esc(h.name||'#'+h.n)}</option>`).join('')+'</optgroup>';
   const f=$('f-h'),v=f.value;if(f.dataset.o!==opts){f.innerHTML=opts;f.dataset.o=opts;f.value=v}
@@ -87,22 +87,19 @@ function renderGuns(){
     const RL=LOG.filter(l=>l.gun===gf.id).slice(0,6);
     $('grecent').innerHTML=RL.length?RL.map(l=>`<li>${fmt(l.t)} ${l.kind==='move'?'<span class="pill move">moved</span> '+esc(l.notes):`<span class="pill ${isOn(l)?'running':'off'}">${isOn(l)?valvesOf(l)+' valves':'off'}</span> ${l.aim?'pointed '+esc(l.aim)+' · ':''}${l.wb?'wb '+esc(l.wb)+'° · ':''}${l.windMph?'wind '+esc(l.windMph)+' '+esc(l.windDir)+' · ':''}${esc(l.hydrant)} ${l.notes?'· '+esc(l.notes):''}`} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>Nothing logged yet.</li>';
   }
-  const cur=$('c-gun').value;
-  $('c-gun').innerHTML='<option value="">None</option>'+L.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+  const cur=$('c-gun').dataset.h===sel?$('c-gun').value:'';$('c-gun').dataset.h=sel||'';
+  $('c-gun').innerHTML='<option value="">None (not in use)</option>'+L.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}${g.hydrant&&g.hydrant!==sel?' (now on '+esc(hName(g.hydrant))+')':''}</option>`).join('');
   const onH=sel&&L.find(g=>g.hydrant===sel);
   $('c-gun').value=G[cur]?cur:(onH?onH.id:'');
 }
 function renderCard(){
   const h=H[sel];$('hbody').hidden=!h;$('hempty').hidden=!!h;
   $('hh').textContent=h?`Hydrant ${h.name||'#'+h.n}`:'Pick a hydrant';
-  $('hdel').hidden=!editing;
   if(!h)return;
-  const c=lastCheck(h.id);
   const guns=Object.values(G).filter(g=>g.hydrant===h.id).map(g=>g.name).join(', ');
-  $('hmeta').textContent=[h.trail||'No trail set',h.type,guns?'Gun: '+guns:'',c?'Last check '+ago(c.t):'Never checked'].filter(Boolean).join(' · ');
-  for(const k of['name','trail','type','notes']){const f=$('h-'+k);if(document.activeElement!==f)f.value=h[k]||''}
-  const R=LOG.filter(l=>l.hid===h.id).slice(0,5);
-  $('hrecent').innerHTML=R.length?R.map(l=>`<li>${fmt(l.t)} <span class="pill ${l.kind==='move'?'move':esc(l.status)}">${l.kind==='move'?'gun moved':esc(l.status)}</span> ${esc(l.gunName||gunName(l.gun))} ${l.stage?'stage '+esc(l.stage):''} ${l.notes?'· '+esc(l.notes):''} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>Nothing logged yet.</li>';
+  $('hmeta').innerHTML=`${h.trail?esc(h.trail)+' · ':''}${guns?'<span class="pill running">In use</span> '+esc(guns):'<span class="pill">Not in use</span>'}`;
+  const R=LOG.filter(l=>l.hid===h.id&&l.kind==='move').slice(0,5);
+  $('hrecent').innerHTML=R.length?R.map(l=>`<li>${fmt(l.t)} ${esc(l.notes)} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>No hookups logged yet.</li>';
 }
 function filtered(){const fh=$('f-h').value,ft=$('f-t').value,fd=$('f-d').value;return LOG.filter(l=>(!fh||l.hid===fh||l.gun===fh)&&(!ft||l.kind===ft)&&(!fd||localDay(l.t)===fd))}
 function renderLog(){
@@ -121,7 +118,7 @@ function renderUp(){
 function renderAll(){renderGuns();renderHyd();renderCard();renderLog();renderUp();renderWx()}
 
 /* ---------- selection ---------- */
-function pick(id){const ch=id!==sel;sel=id;if(id)gsel=null;if(id&&ch)autoWx('c');renderAll();if(id&&innerWidth<=980)$('hcard').scrollIntoView({block:'start',behavior:'smooth'})}
+function pick(id){const ch=id!==sel;sel=id;if(id)gsel=null;renderAll();if(id&&innerWidth<=980)$('hcard').scrollIntoView({block:'start',behavior:'smooth'})}
 $('hclose').onclick=()=>{sel=null;renderAll()};
 $('rows').addEventListener('click',e=>{const c=e.target.closest('td.h');if(c&&H[c.dataset.h]){pick(c.dataset.h);map.querySelector(`.hy[data-h="${c.dataset.h}"]`)?.scrollIntoView({block:'center',inline:'center'})}});
 $('guns').addEventListener('click',e=>{const b=e.target.closest('[data-find]');if(!b)return;gsel=b.dataset.find;sel=null;renderAll();map.querySelector(`.gn[data-g="${gsel}"]`)?.scrollIntoView({block:'center',inline:'center'})});
@@ -204,33 +201,30 @@ function addHydrant(p){
   sel=id;renderAll();saveHyd(H[id]);
 }
 let ht={};
-for(const k of['name','trail','type','notes'])$('h-'+k).addEventListener('input',e=>{const h=H[sel];if(!h)return;h[k]=e.target.value;renderHyd();renderLog();clearTimeout(ht[k]);ht[k]=setTimeout(()=>saveHyd(h),600)});
-$('hdel').onclick=()=>{const h=H[sel];if(!h)return;delete H[h.id];sel=null;renderAll();queue('hydrants/'+h.id,null)};
 
 /* modes */
 function setMode(m){
   placing=m==='gun';adding=m==='hyd';
   $('addgun').setAttribute('aria-pressed',placing);$('addgun').textContent=placing?'Tap the map to place':'+ Place a gun';
-  $('addh').setAttribute('aria-pressed',adding);$('addh').textContent=adding?'Tap the map to add':'+ Add hydrant';
   map.classList.toggle('placing',placing||adding);
 }
 $('addgun').onclick=()=>setMode(placing?'':'gun');
-$('addh').onclick=()=>setMode(adding?'':'hyd');
-$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'Done editing':'Edit hydrants';$('addh').hidden=!editing;if(!editing)setMode('');renderAll()};
 addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 
-/* check form */
-$('chk').addEventListener('submit',e=>{
-  e.preventDefault();if(!H[sel])return;
-  const gid=$('c-gun').value;
-  addLog({kind:'check',hid:sel,hydrant:hName(sel),status:$('c-status').value,stage:$('c-stage').value,wb:$('c-wb').value,windMph:$('c-ws').value,windDir:$('c-wd').value,psi:$('c-psi').value,q:$('c-q').value,gun:gid,gunName:G[gid]?.name||'',notes:$('c-notes').value.trim()});
-  for(const k of['c-psi','c-notes'])$(k).value='';
-  toast('Check logged for '+hName(sel));
-});
+/* hydrant hookup */
+$('hsave').onclick=()=>{
+  const h=H[sel];if(!h)return;const gid=$('c-gun').value;
+  for(const g of Object.values(G))if(g.hydrant===h.id&&g.id!==gid){
+    if(gunRun(g.id).on)addLog({kind:'check',hid:h.id,hydrant:hName(h.id),status:'off',stage:'0',gun:g.id,gunName:g.name,notes:'Turned off to unhook'});
+    g.hydrant='';g.moved=Date.now();saveGun(g);addLog({kind:'move',hid:h.id,hydrant:hName(h.id),gun:g.id,gunName:g.name,notes:`${g.name} unhooked from ${hName(h.id)}`});
+  }
+  if(gid&&G[gid]&&G[gid].hydrant!==h.id)dropGun(gid,{x:h.x,y:h.y});
+  $('c-gun').dataset.h='';renderAll();toast(gid?`${gunName(gid)} hooked up to ${hName(h.id)}`:`${hName(h.id)} not in use`);
+};
 
 /* ---------- weather check before a gun round ---------- */
 $('v-aim').innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
-for(const k of['v-wd','c-wd'])$(k).innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
+for(const k of['v-wd'])$(k).innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
 $('w-dir').innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
 const nOr=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
 const f1=n=>Math.round(n*10)/10;
@@ -272,7 +266,7 @@ $('wform').addEventListener('submit',e=>{
   e.preventDefault();const d=wxForm();
   if(!d.wbF&&!d.windMph){toast('Enter the wet bulb or the wind first');return}
   const id=nid('w'),rec={t:Date.now(),...d,source:wxSrc||'crew gauge',notes:$('w-notes').value.trim(),by:me};
-  queue('weather/'+id,rec);if(gsel)autoWx('v');if(sel)autoWx('c');$('wx').close();toast('Weather logged');
+  queue('weather/'+id,rec);if(gsel)autoWx('v');$('wx').close();toast('Weather logged');
   const a=wxAfter;wxAfter=null;if(a)a();
 });
 $('wskip').onclick=()=>{wxSkipped=Date.now();$('wx').close();const a=wxAfter;wxAfter=null;if(a)a()};
