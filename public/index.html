@@ -248,6 +248,8 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 <div id="toast" role="status"></div>
 
 
+<script>/* If a saved older script doesn't match this page, reload once to get the matching one. */
+addEventListener('error',e=>{if(!/\/app\.js/.test(e.filename||''))return;const t=+sessionStorage.getItem('ffs-reload')||0;if(Date.now()-t>60000){sessionStorage.setItem('ffs-reload',Date.now());location.reload()}});</script>
 <script src="/app.js"></script>
 
 </body>

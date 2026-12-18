@@ -1,6 +1,6 @@
 // Offline support: keeps the app (page, script, map images) on the phone so it opens with no signal.
 // API calls are never cached; the page keeps unsent checks in its own outbox and syncs them later.
-const CACHE = "ffs-v17";
+const CACHE = "ffs-v18";
 const SHELL = ["/", "/app.js", "/map.jpg", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -28,7 +28,24 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Everything else (script, images, fonts): serve the saved copy right away and refresh it in the background.
+  // The script must match the page, or a fresh page with an old script breaks (no guns drawn).
+  // So app.js is network first like the page (saved copy if offline or after 4 s with weak signal).
+  if (url.origin === location.origin && url.pathname === "/app.js") {
+    e.respondWith(
+      caches.open(CACHE).then((c) => {
+        const net = fetch(req, { cache: "no-store" }).then((res) => {
+          if (res.ok) c.put("/app.js", res.clone());
+          return res;
+        });
+        const slow = new Promise((r) => setTimeout(r, 4000)).then(() => c.match("/app.js", { ignoreSearch: true }));
+        return Promise.race([net.catch(() => c.match("/app.js", { ignoreSearch: true })), slow.then((hit) => hit || net)])
+          .then((r) => r || net);
+      }),
+    );
+    return;
+  }
+
+  // Everything else (images, fonts): serve the saved copy right away and refresh it in the background.
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
       const hit = await c.match(req, { ignoreSearch: url.origin === location.origin });
