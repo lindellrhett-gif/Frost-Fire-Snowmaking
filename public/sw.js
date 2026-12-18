@@ -1,6 +1,6 @@
 // Offline support: keeps the app (page, script, map images) on the phone so it opens with no signal.
 // API calls are never cached; the page keeps unsent checks in its own outbox and syncs them later.
-const CACHE = "ffs-v1";
+const CACHE = "ffs-v2";
 const SHELL = ["/", "/app.js", "/map.jpg", "/layout.jpg", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {

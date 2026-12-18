@@ -39,6 +39,8 @@ main{max-width:1400px;margin:auto;padding:16px;display:grid;gap:16px;grid-templa
 .mapbox{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0c1522;max-height:82vh}
 #map{position:relative;width:100%;user-select:none;-webkit-user-select:none}
 #map img{display:block;width:100%;pointer-events:none}
+#klj{position:absolute;left:5.867%;top:10.4%;width:88%!important;height:88%;opacity:.6;mix-blend-mode:multiply}
+body:not(.klj) #klj{display:none}
 #map.placing{cursor:crosshair}
 .hy{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--off);color:#fff;font:700 11px/22px Barlow,sans-serif;text-align:center;padding:0;min-height:0;box-shadow:0 1px 4px #000a;z-index:2}
 .hy.running{background:var(--run)}.hy.standby{background:var(--stby);color:#111}.hy.problem{background:var(--bad)}
@@ -97,6 +99,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button>
   <label><input type="checkbox" id="l-hy" checked> Hydrants</label>
   <label><input type="checkbox" id="l-gn" checked> Guns</label>
+  <label><input type="checkbox" id="l-klj"> Pipe &amp; power layout</label>
   <button id="edit" aria-pressed="false">Edit hydrants</button>
   <button id="addh" hidden>+ Add hydrant</button>
   <span class="sp"></span>
@@ -105,17 +108,16 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 
 <main>
 <section>
-  <p id="nomap" hidden class="hint" style="color:var(--bad)">The trail map image (public/map.jpg) is missing from this deployment. Add it and deploy again.</p>
-  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Frost Fire Park winter trail map"></div></div>
+  <p id="nomap" hidden class="hint" style="color:var(--bad)">The map image did not load. Reload with signal.</p>
+  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Aerial photo of Frost Fire Park"><img id="klj" src="layout.jpg" alt="" aria-hidden="true"></div></div>
   <div class="key">
     <span><i style="background:var(--run)"></i>Running</span>
     <span><i style="background:var(--stby)"></i>Standby</span>
     <span><i style="background:var(--off)"></i>Off / not checked</span>
     <span><i style="background:var(--bad)"></i>Problem</span>
     <span><i style="background:#fff;border:2px solid var(--bad)"></i>Running, no check in 2 h</span>
-    <span><i style="background:var(--off);outline:2px dashed var(--off);outline-offset:1px"></i>Not placed yet (drag it into place)</span>
   </div>
-  <p class="hint">Trail map: Frost Fire Park. Turn on “Edit hydrants” to drag hydrant pins or add new ones.</p>
+  <p class="hint">Aerial photo: USGS NAIP, Sept 2023 (public domain). Hydrants H1 to H33 placed from the KLJ infrastructure layout. Turn on “Pipe &amp; power layout” to see the pipe runs, circuits and lights, or “Edit hydrants” to move a pin.</p>
   <details class="hint"><summary style="cursor:pointer;font-weight:600">Reference: KLJ snowmaking infrastructure layout (H1 to H33, circuits, pipe)</summary><img src="layout.jpg" alt="KLJ snowmaking infrastructure layout, aerial view" style="width:100%;margin-top:8px;border-radius:8px"></details>
 </section>
 

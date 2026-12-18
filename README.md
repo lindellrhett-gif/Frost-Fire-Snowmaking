@@ -7,12 +7,9 @@ Snowmaking map and check log for Frost Fire Park. The crew taps a hydrant to log
 - **Offline:** a service worker keeps the page, script and map images on the phone. Open the app once with signal on each phone (and "Add to Home Screen"), then it opens without signal.
 
 ## Files
-- `public/` the app: `index.html`, `app.js`, `sw.js` (offline), `map.jpg` (trail map, **add this**), `layout.jpg` (KLJ infrastructure layout, shown as a reference).
+- `public/` the app: `index.html`, `app.js`, `sw.js` (offline), `map.jpg` (USGS NAIP aerial photo, Sept 2023, public domain, enhanced; the raw download is on the `aerial-image` branch), `layout.jpg` (KLJ infrastructure layout, shown as a reference and as the "Pipe & power layout" overlay).
 - `functions/api/state.ts` returns hydrants, guns and the newest 2,000 log rows. `functions/api/sync.ts` applies a phone's queued changes (safe to replay).
-- `migrations/0002_seed_hydrants.sql` seeds Aidan's 25 pins (H-1 to H-25, at their spots on the trail map) and H-26 to H-33 parked along the bottom edge for someone to drag into place.
-
-## Before the first deploy
-Put the trail map image at `public/map.jpg`. It must be the same image Aidan's map used (pins are stored as fractions of its width and height), or the 25 seeded pins will be off.
+- `migrations/0002_seed_hydrants.sql` seeds all 33 hydrants (H1 to H33) from the KLJ layout, placed on the aerial photo.
 
 ## First-time deploy
 1. `npm install`, then `npx wrangler login`

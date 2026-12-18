@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const map=$('map'),st=$('status');
-const TRAILS=['Appleton Meadows','Chicory','Lionstooth','Spiderwort','Yarrow','Harebell','Wild Columbine','Oxeye','Prairie Smoke','Terrain park','Tubing','Magic carpet area','Base area','Lodge area',"Lyle's Lift line"];
+const TRAILS=['Appleton Meadow','Chicory','Lions Tooth','Spiderwort','Yarrow','Harebell','Wild Columbine / Dragons Mouth','Oxeye','Prairie Smoke','Old Mans Beard','Blue line base','Tubing','Magic carpet area','Base area','Lodge area'];
 const fmt=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})};
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 const localDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -254,6 +254,7 @@ const setZoom=z=>{zoom=Math.min(4,Math.max(1,z));map.style.width=zoom*100+'%'};
 $('zi').onclick=()=>setZoom(zoom+.5);$('zo').onclick=()=>setZoom(zoom-.5);
 const layer=(id,cls)=>{const f=()=>document.body.classList.toggle(cls,!$(id).checked);$(id).onchange=f;f()};
 layer('l-hy','nohy');layer('l-gn','nogn');
+{const f=()=>document.body.classList.toggle('klj',$('l-klj').checked);$('l-klj').onchange=f;f()}
 for(const i of['f-h','f-t','f-d'])$(i).addEventListener('input',renderLog);
 $('csv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',fd=$('f-d').value;
