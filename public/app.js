@@ -82,6 +82,8 @@ function renderGuns(){
     const R=gunRun(gf.id);
     $('gh').textContent=gf.name||'Gun';
     $('gmeta').textContent=[gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`On, ${R.valves} valve${R.valves===1?'':'s'}, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
+    {const w=lastWx(),lc=R.last,pw=lc?WX.find(x=>x.t<=lc.t):null;
+     $('gwx').innerHTML=w?wxCompare(w,pw&&pw!==w?pw:null)+`<p class="meta" style="margin-top:-4px">${esc(w.source||'Weather')} · ${ago(w.t)}</p>`:'<p class="meta">Waiting for the first weather reading.</p>'}
     $('gup').innerHTML=`<div><b>${hrs(R.today)}</b><span>today</span></div><div><b>${hrs(R.total)}</b><span>season</span></div>`;
     if($("gform").dataset.g!==gf.id){setState(R.on?String(R.valves):'off');$('v-aim').value=R.aim||'';autoWx('v');$("gform").dataset.g=gf.id}
     const RL=LOG.filter(l=>l.gun===gf.id).slice(0,6);
@@ -150,7 +152,6 @@ map.addEventListener('pointerup',e=>{
     renderAll();saveHyd(h);return}
   if(!drag)return;const d=drag;drag=null;d.el.classList.remove('drag');
   if(!d.moved){const open=()=>{gsel=d.id;sel=null;renderAll();if(innerWidth<=980)$('gcard').scrollIntoView({block:'start',behavior:'smooth'})};
-    if(d.id!==gsel&&needWx()){openWx(open);return}
     gsel=d.id===gsel?null:d.id;if(gsel)sel=null;renderAll();if(gsel&&innerWidth<=980)$('gcard').scrollIntoView({block:'start',behavior:'smooth'});return}
   dropGun(d.id,pos(e));
 });
@@ -221,18 +222,16 @@ $('hsave').onclick=()=>{
   $('c-gun').dataset.h='';renderAll();toast(gid?`${gunName(gid)} hooked up to ${hName(h.id)}`:`${hName(h.id)} not in use`);
 };
 
-/* ---------- weather check before a gun round ---------- */
+/* ---------- weather (logged automatically from the Walhalla station every 15 min) ---------- */
 $('v-aim').innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
 for(const k of['v-wd'])$(k).innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
-$('w-dir').innerHTML='<option value="">–</option>'+DIRS.map(d=>`<option>${d}</option>`).join('');
 const nOr=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
 const f1=n=>Math.round(n*10)/10;
-function wetBulbF(tF,rh){const t=(tF-32)*5/9;const w=t*Math.atan(0.151977*Math.sqrt(rh+8.313659))+Math.atan(t+rh)-Math.atan(rh-1.676331)+0.00391838*Math.pow(rh,1.5)*Math.atan(0.023101*rh)-4.686035;return f1(w*9/5+32)}
 const lastWx=()=>WX[0];
 const dirTurn=(a,b)=>{const i=DIRS.indexOf(a),j=DIRS.indexOf(b);if(i<0||j<0)return 0;let d=(j-i+16)%16;return d>8?d-16:d};
 function wxCompare(cur,prev){
-  if(!prev)return'<p class="meta">This is the first weather check logged.</p>';
-  const out=[],when=`since ${fmt(prev.t)} (${ago(prev.t)})`;
+  if(!prev)prev={};
+  const out=[],when=prev.t?`since this gun’s last check (${ago(prev.t)})`:'';
   const wb=nOr(cur.wbF),pwb=nOr(prev.wbF);
   if(wb!==null&&pwb!==null){const d=f1(wb-pwb);out.push(`<li><b>Wet bulb ${wb}°F</b>, ${d===0?'no change':(d<0?'down '+(-d)+'°, colder':'up '+d+'°, warmer')} ${when}${wb>=28?' <span class="pill problem">marginal</span>':''}</li>`)}
   else if(wb!==null)out.push(`<li><b>Wet bulb ${wb}°F</b></li>`);
@@ -243,48 +242,20 @@ function wxCompare(cur,prev){
     out.push(`<li>${t} ${pw!==null?when:''}</li>`)}
   return out.length?'<ul class="mini">'+out.join('')+'</ul>':'';
 }
-function wxForm(){return{wbF:$('w-wb').value,tempF:$('w-t').value,rh:$('w-rh').value,windMph:$('w-ws').value,gustMph:$('w-wg').value,windDir:$('w-dir').value}}
-function wxRefresh(){$('wcmp').innerHTML=wxCompare(wxForm(),lastWx())}
-let wxSrc='',wxAfter=null,wxSkipped=0;
-async function openWx(after){
-  wxAfter=after||null;wxSrc='';
-  for(const k of['w-wb','w-t','w-rh','w-ws','w-wg','w-notes'])$(k).value='';$('w-dir').value='';
-  $('wsrc').textContent='Getting the latest reading from the National Weather Service…';
-  wxRefresh();$('wx').showModal();
-  try{
-    const r=await api('weather');
-    $('w-t').value=r.tempF??'';$('w-rh').value=r.rh??'';$('w-wb').value=r.wbF??'';$('w-ws').value=r.windMph??'';$('w-wg').value=r.gustMph??'';$('w-dir').value=r.windDir||'';
-    wxSrc=`NWS ${r.station} ${new Date(r.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`;
-    $('wsrc').textContent=`From NWS station ${r.station}, reported ${ago(r.at)}. Change any number to match your own gauge.`;
-  }catch(e){$('wsrc').textContent=online&&!signedOut?'Could not get the NWS reading. Type in your gauge readings.':'No signal. Type in your gauge readings; they will sync later.'}
-  wxRefresh();
-}
-for(const k of['w-t','w-rh'])$(k).addEventListener('input',()=>{const t=nOr($('w-t').value),rh=nOr($('w-rh').value);if(t!==null&&rh!==null&&rh>0&&rh<=100)$('w-wb').value=wetBulbF(t,rh);wxSrc=wxSrc&&!/edited/.test(wxSrc)?wxSrc+' (edited)':wxSrc;wxRefresh()});
-for(const k of['w-wb','w-ws','w-wg','w-dir'])$(k).addEventListener('input',()=>{wxSrc=wxSrc&&!/edited/.test(wxSrc)?wxSrc+' (edited)':wxSrc;wxRefresh()});
-$('wform').addEventListener('submit',e=>{
-  e.preventDefault();const d=wxForm();
-  if(!d.wbF&&!d.windMph){toast('Enter the wet bulb or the wind first');return}
-  const id=nid('w'),rec={t:Date.now(),...d,source:wxSrc||'crew gauge',notes:$('w-notes').value.trim(),by:me};
-  queue('weather/'+id,rec);if(gsel)autoWx('v');$('wx').close();toast('Weather logged');
-  const a=wxAfter;wxAfter=null;if(a)a();
-});
-$('wskip').onclick=()=>{wxSkipped=Date.now();$('wx').close();const a=wxAfter;wxAfter=null;if(a)a()};
-$('wxbtn').onclick=()=>openWx();
 /* Auto-fill wet bulb and wind on checks: the latest weather check if under 2 h old, else a fresh NWS reading. */
 let nwsCache=null;
 async function autoWx(pfx){
   const set=(o,src)=>{$(pfx+'-wb').value=o.wbF??'';$(pfx+'-ws').value=o.windMph??'';$(pfx+'-wd').value=o.windDir||'';if($(pfx+'-src'))$(pfx+'-src').textContent=src};
   const w=lastWx();
-  if(w&&Date.now()-w.t<7200000){set(w,`Wet bulb and wind from the weather check ${ago(w.t)}.`);return}
+  if(w&&Date.now()-w.t<7200000){set(w,`Wet bulb and wind from ${w.source||'the weather station'}, ${ago(w.t)}.`);return}
   if(nwsCache&&Date.now()-nwsCache.got<600000){set(nwsCache,`Wet bulb and wind from NWS ${nwsCache.station}, ${ago(nwsCache.at)}.`);return}
   if($(pfx+'-src'))$(pfx+'-src').textContent='Getting wet bulb and wind…';
   try{const r=await api('weather');nwsCache={...r,got:Date.now()};set(r,`Wet bulb and wind from NWS ${r.station}, ${ago(r.at)}.`)}
   catch(e){if($(pfx+'-src'))$(pfx+'-src').textContent='No weather reading available. Type wet bulb and wind in.'}
 }
-const needWx=()=>{const w=lastWx();return(!w||Date.now()-w.t>3600000)&&Date.now()-wxSkipped>1800000};
 function renderWx(){
   const w=lastWx();
-  $('wxnow').innerHTML=w?`<b>Wet bulb ${esc(w.wbF||'–')}°F</b> · wind ${esc(w.windMph||'–')} mph ${esc(w.windDir)} · ${ago(w.t)}${Date.now()-w.t>3600000?' <span class="pill standby">due</span>':''}`:'No weather logged yet';
+  $('wxnow').innerHTML=w?`<b>Wet bulb ${esc(w.wbF||'–')}°F</b> · wind ${esc(w.windMph||'–')} mph ${esc(w.windDir)} · ${ago(w.t)}${Date.now()-w.t>3600000?' <span class="pill standby">old reading</span>':''}`:'No weather logged yet';
   $('wxrows').innerHTML=WX.slice(0,20).map((x,i)=>{const p=WX[i+1],d=p&&nOr(x.wbF)!==null&&nOr(p.wbF)!==null?f1(x.wbF-p.wbF):null;return`<tr><td>${fmt(x.t)}</td><td><b>${esc(x.wbF)}</b></td><td>${d===null?'':(d>0?'+':'')+d}</td><td>${esc(x.tempF)}</td><td>${esc(x.rh)}</td><td>${esc(x.windMph)}${x.gustMph?' (g '+esc(x.gustMph)+')':''}</td><td>${esc(x.windDir)}</td><td>${esc(x.source)}${x.notes?' · '+esc(x.notes):''}</td><td>${esc(x.by)}</td></tr>`}).join('');
   $('nowx').hidden=WX.length>0;
   // Compass: the arrow points the way the wind is blowing (a NW wind blows toward the SE).

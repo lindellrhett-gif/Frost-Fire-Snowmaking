@@ -1,0 +1,13 @@
+# Background job: logs the Walhalla weather station every 15 minutes into the app's database.
+# Deploy with: npm run deploy:weather
+name = "frost-fire-weather"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "frost-fire-snowmaking"
+database_id = "59c85a71-9f1c-4a16-beca-da71594587db"

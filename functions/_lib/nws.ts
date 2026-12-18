@@ -1,0 +1,92 @@
+// Weather from the National Weather Service (free, public, no key).
+// First choice is the Walhalla Municipal Airport station (K96D), a few miles from Frost Fire;
+// if it has no fresh reading, the nearest other stations are tried (Langdon KD55 and so on).
+const LAT = 48.9112, LON = -98.0668;
+export const PRIMARY_STATION = "K96D";
+const STALE_MS = 2 * 3600_000;
+const UA = { "User-Agent": "frost-fire-snowmaking (snowmaking log)", Accept: "application/geo+json" };
+const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
+type Q = { value: number | null; unitCode?: string } | undefined;
+const num = (q: Q) => (q && typeof q.value === "number" && Number.isFinite(q.value) ? q.value : null);
+const toMph = (q: Q) => {
+  const v = num(q);
+  if (v === null) return null;
+  return /m_s-1/.test(q?.unitCode ?? "") ? v * 2.23694 : v * 0.621371; // NWS sends km/h unless it says m/s
+};
+const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
+const cToF = (c: number | null) => (c === null ? null : (c * 9) / 5 + 32);
+
+/** Stull (2011) wet bulb from air temperature (°C) and relative humidity (%). Good to about ±1 °C for RH 5–99%. */
+export function wetBulbC(t: number, rh: number): number {
+  return (
+    t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.676331) +
+    0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035
+  );
+}
+
+export interface Reading {
+  station: string;
+  at: number;
+  tempF: number | null;
+  rh: number;
+  wbF: number | null;
+  windMph: number | null;
+  gustMph: number | null;
+  windDir: string;
+}
+
+async function get(url: string) {
+  const r = await fetch(url, { headers: UA, cf: { cacheTtl: 120 } } as RequestInit);
+  if (!r.ok) throw new Error(`Weather service answered ${r.status}`);
+  return r.json<any>();
+}
+
+async function latest(sid: string): Promise<Reading | null> {
+  let o: any;
+  try {
+    o = (await get(`https://api.weather.gov/stations/${sid}/observations/latest`)).properties;
+  } catch {
+    return null;
+  }
+  const tC = num(o.temperature), rh = num(o.relativeHumidity), at = Date.parse(o.timestamp);
+  if (tC === null || rh === null || !at || Date.now() - at > STALE_MS) return null;
+  const dir = num(o.windDirection);
+  return {
+    station: sid,
+    at,
+    tempF: round1(cToF(tC)),
+    rh: Math.round(rh),
+    wbF: round1(cToF(wetBulbC(tC, rh))),
+    windMph: round1(toMph(o.windSpeed)),
+    gustMph: round1(toMph(o.windGust)),
+    windDir: dir === null ? "" : COMPASS[Math.round(dir / 22.5) % 16],
+  };
+}
+
+/** Walhalla first, then the nearest stations that have a fresh temperature and humidity. */
+export async function currentWeather(): Promise<Reading> {
+  const first = await latest(PRIMARY_STATION);
+  if (first) return first;
+  const pt = await get(`https://api.weather.gov/points/${LAT},${LON}`);
+  const st = await get(pt.properties.observationStations);
+  const ids: string[] = (st.features ?? []).map((f: any) => f.properties.stationIdentifier).filter((s: string) => s !== PRIMARY_STATION).slice(0, 4);
+  for (const sid of ids) {
+    const r = await latest(sid);
+    if (r) return r;
+  }
+  throw new Error("No nearby weather station has a reading right now");
+}
+
+/** Saves a reading in the weather table once per station observation (safe to call every 15 minutes). */
+export async function saveReading(db: D1Database, r: Reading) {
+  const label = r.station === PRIMARY_STATION ? "Walhalla K96D" : `NWS ${r.station}`;
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO weather (id, t, temp_f, rh, wb_f, wind_mph, gust_mph, wind_dir, source, notes, by_name, by_email, received_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'auto', '', ?)`,
+    )
+    .bind(`auto-${r.station}-${r.at}`, r.at, s(r.tempF), s(r.rh), s(r.wbF), s(r.windMph), s(r.gustMph), r.windDir, label, Date.now())
+    .run();
+}
+const s = (v: number | null) => (v === null ? "" : String(v));

@@ -153,7 +153,6 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 </div></header>
 
 <div class="bar"><div class="bi">
-  <button id="wxbtn" class="pri">Weather check</button>
   <button id="addgun" aria-pressed="false">+ Place a gun</button>
   <button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button>
   <label><input type="checkbox" id="l-hy" checked> Hydrants in use</label>
@@ -199,6 +198,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
     <div id="gform" hidden>
       <h2 id="gh" style="font-size:22px;color:var(--gun)"></h2>
       <p class="meta" id="gmeta"></p>
+      <div id="gwx"></div>
       <div class="up" id="gup"></div>
       <form id="vform">
         <div class="f" id="v-lbl">Gun state</div>
@@ -242,9 +242,9 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   
   <div class="scroll"><table class="stack"><thead><tr><th>Gun</th><th>Hydrant</th><th>Now</th><th>This run</th><th>Today</th><th>Season</th></tr></thead><tbody id="uprows"></tbody></table></div>
   <p id="noup" class="hint">No guns placed yet.</p>
-  <h2 style="margin-top:24px">Weather checks</h2>
+  <h2 style="margin-top:24px">Weather <small style="font-size:15px;font-weight:500;color:var(--mute)">Walhalla station, logged every 15 min</small></h2>
   <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Wet bulb °F</th><th>Change</th><th>Temp °F</th><th>RH %</th><th>Wind mph</th><th>Dir</th><th>Source</th><th>By</th></tr></thead><tbody id="wxrows"></tbody></table></div>
-  <p id="nowx" class="hint">No weather checks yet.</p>
+  <p id="nowx" class="hint">No readings yet.</p>
   <h2 style="margin-top:24px">Check log</h2>
   <div class="filt">
     <select id="f-h" aria-label="Filter by hydrant"><option value="">All hydrants</option></select>
@@ -257,23 +257,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <p class="hint" id="more"></p>
 </section>
 <div id="toast" role="status"></div>
-<dialog id="wx" aria-labelledby="wxh">
-  <form id="wform">
-    <h2 id="wxh">Weather before the round</h2>
-    <p class="meta" id="wsrc"></p>
-    <div id="wcmp"></div>
-    <div class="two">
-      <div><label class="f" for="w-wb">Wet bulb (°F)</label><input id="w-wb" type="number" inputmode="decimal" step="0.1"></div>
-      <div><label class="f" for="w-dir">Wind direction</label><select id="w-dir"></select></div>
-      <div><label class="f" for="w-ws">Wind (mph)</label><input id="w-ws" type="number" inputmode="decimal" step="0.1"></div>
-      <div><label class="f" for="w-wg">Gusts (mph)</label><input id="w-wg" type="number" inputmode="decimal" step="0.1"></div>
-      <div><label class="f" for="w-t">Air temp (°F)</label><input id="w-t" type="number" inputmode="decimal" step="0.1"></div>
-      <div><label class="f" for="w-rh">Humidity (%)</label><input id="w-rh" type="number" inputmode="numeric"></div>
-    </div>
-    <label class="f" for="w-notes">Note</label><input id="w-notes" autocomplete="off">
-    <div class="row"><button class="pri" type="submit">Log weather</button><button type="button" id="wskip">Skip for now</button></div>
-  </form>
-</dialog>
+
 
 <script src="/app.js"></script>
 
