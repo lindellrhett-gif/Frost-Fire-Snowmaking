@@ -89,7 +89,8 @@ dialog#wx::backdrop{background:#0c1522b3}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--off)}.dot.on{background:var(--run)}
 .gn.on{background:var(--run)}
 .up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.up div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.up b{display:block;font-size:20px}.up span{font-size:13px;color:var(--mute)}
-.vrow{display:flex;gap:8px}.vrow input{text-align:center;font-size:20px;font-weight:700}.vrow button{width:56px;font-size:22px}
+.vrow{display:flex;gap:8px}
+.vrow.wrow{gap:4px}.vrow.wrow input{font-size:16px;font-weight:400;text-align:left;flex:1 1 0}.vrow.wrow select{flex:0 0 4.6em;padding:10px 2px}.vrow input{text-align:center;font-size:20px;font-weight:700}.vrow button{width:56px;font-size:22px}
 #guns button{min-height:36px;padding:0 10px;font-size:14px}
 .log{max-width:1400px;margin:auto;padding:0 16px 48px}
 .log h2{font-size:32px;margin:8px 0 10px}
@@ -122,7 +123,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   .card{padding:12px}
   .card h2{font-size:21px}
   .two{grid-template-columns:1fr 1fr;gap:0 8px}
-  .vrow select{width:5.4em!important;padding:10px 2px}
+  
   .log{padding:0 8px 40px}.log h2{font-size:24px}
   dialog#wx{padding:14px;max-height:92vh;overflow:auto}
 }
@@ -179,7 +180,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
           <div><label class="f" for="c-stage">Valves on</label>
           <select id="c-stage"><option value="">–</option><option value="0">0 (off)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
           <div><label class="f" for="c-wb">Wet bulb (°F)</label><input id="c-wb" type="number" inputmode="decimal" step="0.1"></div>
-          <div><label class="f" for="c-ws">Wind (mph)</label><div class="vrow"><input id="c-ws" type="number" inputmode="decimal" step="0.1"><select id="c-wd" aria-label="Wind direction" style="width:5.5em"></select></div></div>
+          <div><label class="f" for="c-ws">Wind (mph)</label><div class="vrow wrow"><input id="c-ws" type="number" inputmode="decimal" step="0.1"><select id="c-wd" aria-label="Wind direction" ></select></div></div>
           <div><label class="f" for="c-psi">Water (psi)</label><input id="c-psi" type="number" inputmode="numeric"></div>
           <div><label class="f" for="c-q">Snow quality</label>
           <select id="c-q"><option value="">–</option><option>Dry</option><option>Good</option><option>Wet</option></select></div>
@@ -216,7 +217,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
           <div><label class="f" for="v-aim">Gun pointed</label><select id="v-aim"></select></div>
           <div><label class="f" for="v-status">Status</label><select id="v-status"><option value="">Auto (from valves)</option><option value="running">Running</option><option value="standby">Standby</option><option value="off">Off</option><option value="problem">Problem</option></select></div>
           <div><label class="f" for="v-wb">Wet bulb (°F)</label><input id="v-wb" type="number" inputmode="decimal" step="0.1"></div>
-          <div><label class="f" for="v-ws">Wind (mph)</label><div class="vrow"><input id="v-ws" type="number" inputmode="decimal" step="0.1" style="font-size:16px;font-weight:400;text-align:left"><select id="v-wd" aria-label="Wind direction" style="width:5.5em"></select></div></div>
+          <div><label class="f" for="v-ws">Wind (mph)</label><div class="vrow wrow"><input id="v-ws" type="number" inputmode="decimal" step="0.1"><select id="v-wd" aria-label="Wind direction" ></select></div></div>
           <div><label class="f" for="v-psi">Water (psi)</label><input id="v-psi" type="number" inputmode="numeric"></div>
           <div><label class="f" for="v-q">Snow quality</label><select id="v-q"><option value="">–</option><option>Dry</option><option>Good</option><option>Wet</option></select></div>
         </div>

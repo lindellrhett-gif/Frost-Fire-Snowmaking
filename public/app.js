@@ -295,7 +295,7 @@ function renderWx(){
   $('wxrows').innerHTML=WX.slice(0,20).map((x,i)=>{const p=WX[i+1],d=p&&nOr(x.wbF)!==null&&nOr(p.wbF)!==null?f1(x.wbF-p.wbF):null;return`<tr><td>${fmt(x.t)}</td><td><b>${esc(x.wbF)}</b></td><td>${d===null?'':(d>0?'+':'')+d}</td><td>${esc(x.tempF)}</td><td>${esc(x.rh)}</td><td>${esc(x.windMph)}${x.gustMph?' (g '+esc(x.gustMph)+')':''}</td><td>${esc(x.windDir)}</td><td>${esc(x.source)}${x.notes?' · '+esc(x.notes):''}</td><td>${esc(x.by)}</td></tr>`}).join('');
   $('nowx').hidden=WX.length>0;
   // Compass: the arrow points the way the wind is blowing (a NW wind blows toward the SE).
-  const wd=WX.find(x=>x.windDir||x.windMph),i=wd?DIRS.indexOf(wd.windDir):-1;
+  let wd=WX.find(x=>x.windDir||x.windMph);if(nwsCache&&(!wd||nwsCache.at>wd.t))wd={...nwsCache,t:nwsCache.at};const i=wd?DIRS.indexOf(wd.windDir):-1;
   $('compass').classList.toggle('none',i<0);
   if(i>=0)$('warrow').style.transform=`rotate(${i*22.5+180}deg)`;
   $('wlabel').textContent=wd?`Wind from ${wd.windDir||'?'} ${wd.windMph||'–'} mph${wd.gustMph?' (g '+wd.gustMph+')':''} · ${ago(wd.t)}`:'No wind logged';
@@ -385,6 +385,8 @@ $('csv').onclick=()=>{
 /* ---------- boot ---------- */
 {const c=LS.get('ffs-cache',null);if(c){H=c.H||{};G=c.G||{};LOG=c.LOG||[];WX=c.WX||[];me=c.me||'';lastOk=c.at||0}overlay()}
 renderAll();syncLabel();flush();
+// Keep the compass current with the NWS wind every 15 minutes while the app is open.
+const wxPoll=()=>{if(navigator.onLine&&document.visibilityState!=='hidden')api('weather').then(r=>{nwsCache={...r,got:Date.now()};renderWx()}).catch(()=>{})};setTimeout(wxPoll,1500);setInterval(wxPoll,900000);
 // Phones: start zoomed in on the runs so pins are big enough to tap; scroll the map to pan.
 if(innerWidth<=600){setZoom(2);requestAnimationFrame(()=>{const b=$('mapbox');b.scrollLeft=(b.scrollWidth-b.clientWidth)*0.45;b.scrollTop=(b.scrollHeight-b.clientHeight)*0.55})}
 setInterval(()=>{renderHyd();renderCard();renderGuns();renderUp();renderWx()},60000);
