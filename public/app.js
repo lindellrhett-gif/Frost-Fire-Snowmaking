@@ -165,14 +165,15 @@ map.addEventListener('keydown',e=>{
 });
 
 /* guns */
+// Guns stay exactly where they are dropped. Dropping one close to a hydrant hooks it up there;
+// dropping it anywhere else keeps its current hookup (hoses run). Unhook from the hydrant card.
 function dropGun(id,p){
   const g=G[id];if(!g)return;
-  const h=nearest(p),prev=g.hydrant||'';
-  if((h?h.id:'')!==prev&&gunRun(id).on)addLog({kind:'check',hid:prev,hydrant:hName(prev),status:'off',stage:'0',gun:id,gunName:g.name,notes:'Turned off to move'});
-  Object.assign(g,h?{x:h.x+0.012,y:h.y+0.032}:p,{hydrant:h?h.id:'',moved:Date.now(),by:me});
+  const near=nearest(p),prev=g.hydrant||'',hyd=near?near.id:prev;
+  if(hyd!==prev&&gunRun(id).on)addLog({kind:'check',hid:prev,hydrant:hName(prev),status:'off',stage:'0',gun:id,gunName:g.name,notes:'Turned off to move'});
+  Object.assign(g,{x:p.x,y:p.y,hydrant:hyd,moved:Date.now(),by:me});
   renderAll();saveGun(g);
-  if((h?h.id:'')!==prev)addLog({kind:'move',hid:h?h.id:prev,hydrant:hName(h?h.id:prev),gun:id,gunName:g.name,notes:h?`${g.name} hooked up to ${hName(h.id)}${prev?' (from '+hName(prev)+')':''}`:`${g.name} unhooked from ${hName(prev)}`});
-  if(h)toast(`${g.name} → ${hName(h.id)}`);
+  if(hyd!==prev){addLog({kind:'move',hid:hyd,hydrant:hName(hyd),gun:id,gunName:g.name,notes:`${g.name} hooked up to ${hName(hyd)}${prev?' (from '+hName(prev)+')':''}`});toast(`${g.name} → ${hName(hyd)}`)}
 }
 function placeGun(p){
   const id=nid('g');
@@ -218,7 +219,7 @@ $('hsave').onclick=()=>{
     if(gunRun(g.id).on)addLog({kind:'check',hid:h.id,hydrant:hName(h.id),status:'off',stage:'0',gun:g.id,gunName:g.name,notes:'Turned off to unhook'});
     g.hydrant='';g.moved=Date.now();saveGun(g);addLog({kind:'move',hid:h.id,hydrant:hName(h.id),gun:g.id,gunName:g.name,notes:`${g.name} unhooked from ${hName(h.id)}`});
   }
-  if(gid&&G[gid]&&G[gid].hydrant!==h.id)dropGun(gid,{x:h.x,y:h.y});
+  if(gid&&G[gid]&&G[gid].hydrant!==h.id)dropGun(gid,{x:h.x+0.012,y:h.y+0.032});
   $('c-gun').dataset.h='';renderAll();toast(gid?`${gunName(gid)} hooked up to ${hName(h.id)}`:`${hName(h.id)} not in use`);
 };
 
