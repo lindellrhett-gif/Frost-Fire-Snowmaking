@@ -42,13 +42,7 @@ async function get(url: string) {
   return r.json<any>();
 }
 
-async function latest(sid: string): Promise<Reading | null> {
-  let o: any;
-  try {
-    o = (await get(`https://api.weather.gov/stations/${sid}/observations/latest`)).properties;
-  } catch {
-    return null;
-  }
+function toReading(sid: string, o: any): Reading | null {
   const tC = num(o.temperature), rh = num(o.relativeHumidity), at = Date.parse(o.timestamp);
   if (tC === null || rh === null || !at || Date.now() - at > STALE_MS) return null;
   const dir = num(o.windDirection);
@@ -62,6 +56,23 @@ async function latest(sid: string): Promise<Reading | null> {
     gustMph: round1(toMph(o.windGust)),
     windDir: dir === null ? "" : COMPASS[Math.round(dir / 22.5) % 16],
   };
+}
+
+/** Newest usable reading. "latest" sometimes comes back with no temperature or humidity,
+ *  so fall back to the station's last few observations before giving up on it. */
+async function latest(sid: string): Promise<Reading | null> {
+  try {
+    const r = toReading(sid, (await get(`https://api.weather.gov/stations/${sid}/observations/latest`)).properties);
+    if (r) return r;
+  } catch {}
+  try {
+    const list = (await get(`https://api.weather.gov/stations/${sid}/observations?limit=6`)).features ?? [];
+    for (const f of list) {
+      const r = toReading(sid, f.properties);
+      if (r) return r;
+    }
+  } catch {}
+  return null;
 }
 
 /** Walhalla first, then the nearest stations that have a fresh temperature and humidity. */
