@@ -171,7 +171,7 @@ function dropGun(id,p){
   const g=G[id];if(!g)return;
   const h=nearest(p),prev=g.hydrant||'';
   if((h?h.id:'')!==prev&&gunRun(id).on)addLog({kind:'check',hid:prev,hydrant:hName(prev),status:'off',stage:'0',gun:id,gunName:g.name,notes:'Turned off to move'});
-  Object.assign(g,h?{x:h.x+0.022,y:h.y-0.02}:p,{hydrant:h?h.id:'',moved:Date.now(),by:me});
+  Object.assign(g,h?{x:h.x+0.012,y:h.y+0.032}:p,{hydrant:h?h.id:'',moved:Date.now(),by:me});
   renderAll();saveGun(g);
   if((h?h.id:'')!==prev)addLog({kind:'move',hid:h?h.id:prev,hydrant:hName(h?h.id:prev),gun:id,gunName:g.name,notes:h?`${g.name} hooked up to ${hName(h.id)}${prev?' (from '+hName(prev)+')':''}`:`${g.name} unhooked from ${hName(prev)}`});
   if(h)toast(`${g.name} → ${hName(h.id)}`);
@@ -216,7 +216,7 @@ function setMode(m){
 }
 $('addgun').onclick=()=>setMode(placing?'':'gun');
 $('addh').onclick=()=>setMode(adding?'':'hyd');
-$('edit').onclick=()=>{editing=!editing;$('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'Done editing':'Edit hydrants';$('addh').hidden=!editing;if(!editing)setMode('');renderAll()};
+$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'Done editing':'Edit hydrants';$('addh').hidden=!editing;if(!editing)setMode('');renderAll()};
 addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 
 /* check form */
@@ -370,7 +370,10 @@ function overlay(){
 }
 
 /* ---------- zoom, layers, filters, csv ---------- */
-const setZoom=z=>{zoom=Math.min(4,Math.max(1,z));map.style.width=zoom*100+'%'};
+// Status rings sit on Aidan's printed spigot pins, so they scale with the map.
+const ringSize=()=>map.style.setProperty('--ring',Math.max(16,map.offsetWidth*0.017)+'px');
+addEventListener('resize',ringSize);
+const setZoom=z=>{zoom=Math.min(4,Math.max(1,z));map.style.width=zoom*100+'%';ringSize()};
 $('zi').onclick=()=>setZoom(zoom+.5);$('zo').onclick=()=>setZoom(zoom-.5);
 const layer=(id,cls)=>{const f=()=>document.body.classList.toggle(cls,!$(id).checked);$(id).onchange=f;f()};
 layer('l-hy','nohy');layer('l-gn','nogn');
@@ -384,7 +387,7 @@ $('csv').onclick=()=>{
 
 /* ---------- boot ---------- */
 {const c=LS.get('ffs-cache',null);if(c){H=c.H||{};G=c.G||{};LOG=c.LOG||[];WX=c.WX||[];me=c.me||'';lastOk=c.at||0}overlay()}
-renderAll();syncLabel();flush();
+renderAll();syncLabel();flush();ringSize();$('img').addEventListener('load',ringSize);
 // Keep the compass current with the NWS wind every 15 minutes while the app is open.
 const wxPoll=()=>{if(navigator.onLine&&document.visibilityState!=='hidden')api('weather').then(r=>{nwsCache={...r,got:Date.now()};renderWx()}).catch(()=>{})};setTimeout(wxPoll,1500);setInterval(wxPoll,900000);
 // Phones: start zoomed in on the runs so pins are big enough to tap; scroll the map to pan.

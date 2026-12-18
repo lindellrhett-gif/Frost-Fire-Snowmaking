@@ -37,9 +37,9 @@ header p{margin:4px 0 0;color:#b9c7da;max-width:70ch}
 main{max-width:1400px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
 @media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
 .mapbox{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0c1522;max-height:82vh}
-#map{position:relative;width:100%;user-select:none;-webkit-user-select:none}
+#map{position:relative;width:100%;user-select:none;-webkit-user-select:none;--ring:18px}
 #map img{display:block;width:100%;pointer-events:none}
-#klj{position:absolute;left:5.867%;top:10.4%;width:88%!important;height:88%;opacity:.6;mix-blend-mode:multiply}
+#klj{position:absolute;left:0;top:0;width:100%!important;height:100%;opacity:.7;mix-blend-mode:multiply}
 body:not(.klj) #klj{display:none}
 #map.placing{cursor:crosshair}
 .hy{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:1.5px solid #fff;background:var(--off);color:#fff;font:700 8px/15px Barlow,sans-serif;text-align:center;padding:0;min-height:0;box-shadow:0 1px 4px #000a;z-index:2}
@@ -47,6 +47,11 @@ body:not(.klj) #klj{display:none}
 .hy.stale::after{content:"";position:absolute;right:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#fff;border:1.5px solid var(--bad)}
 .hy.edit{cursor:grab;touch-action:none}.hy.park{border-style:dashed}
 .hy.sel{outline:3px solid #ffe600;outline-offset:2px;z-index:4}
+body:not(.editing) .hy{width:var(--ring);height:var(--ring);background:transparent!important;color:transparent!important;border:3px solid transparent;box-shadow:none}
+body:not(.editing) .hy.running{border-color:var(--run);box-shadow:0 0 0 2px #fff}
+body:not(.editing) .hy.standby{border-color:var(--stby);box-shadow:0 0 0 2px #fff}
+body:not(.editing) .hy.problem{border-color:var(--bad);box-shadow:0 0 0 2px #fff}
+body:not(.editing) .hy.sel{outline-offset:0}
 .lt,.tx{position:absolute;transform:translate(-50%,-50%);font:700 10px/1 Barlow,sans-serif;padding:3px 4px;border-radius:4px;pointer-events:none;z-index:1}
 .lt{background:#ffe600;color:#111}.tx{background:#00c2d1;color:#04222a}
 .gn{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;padding:2px 6px 2px 3px;min-height:0;height:26px;border-radius:6px;border:2px solid #fff;background:var(--gun);color:#fff;font:700 12px/1 Barlow,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #000b;cursor:grab;touch-action:none;z-index:3}
@@ -140,7 +145,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <button id="wxbtn" class="pri">Weather check</button>
   <button id="addgun" aria-pressed="false">+ Place a gun</button>
   <button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button>
-  <label><input type="checkbox" id="l-hy" checked> Hydrants</label>
+  <label><input type="checkbox" id="l-hy" checked> Hydrant status</label>
   <label><input type="checkbox" id="l-gn" checked> Guns</label>
   <label><input type="checkbox" id="l-klj"> Pipe &amp; power layout</label>
   <button id="edit" aria-pressed="false">Edit hydrants</button>
@@ -153,18 +158,18 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 <section>
   <p id="nomap" hidden class="hint" style="color:var(--bad)">The map image did not load. Reload with signal.</p>
   <div class="mapwrap"><div id="compass" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#0c1522cc" stroke="#fff" stroke-width="2"/><g fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Barlow,sans-serif"><text x="50" y="17">N</text><text x="50" y="94">S</text><text x="88" y="55">E</text><text x="12" y="55">W</text></g><g id="warrow" style="transform-origin:50px 50px"><path d="M50 22 L60 44 L53 42 L53 78 L47 78 L47 42 L40 44 Z" fill="#2f8fe0" stroke="#fff" stroke-width="1.5"/></g></svg><span id="wlabel">No wind logged</span></div>
-  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Aerial photo of Frost Fire Park"><img id="klj" src="layout.jpg" alt="" aria-hidden="true"></div></div></div>
+  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Snowmaking crew map of Frost Fire Park"><img id="klj" src="layout.jpg" alt="" aria-hidden="true"></div></div></div>
   <div class="key">
-    <span><i style="background:var(--run)"></i>Running</span>
-    <span><i style="background:var(--stby)"></i>Standby</span>
-    <span><i style="background:var(--off)"></i>Off / not checked</span>
-    <span><i style="background:var(--bad)"></i>Problem</span>
+    <span><i style="background:transparent;border:3px solid var(--run)"></i>Running</span>
+    <span><i style="background:transparent;border:3px solid var(--stby)"></i>Standby</span>
+    <span>No ring: off / not checked</span>
+    <span><i style="background:transparent;border:3px solid var(--bad)"></i>Problem</span>
     <span><i style="background:#fff;border:2px solid var(--bad)"></i>Running, no check in 2 h</span>
     <span><i style="background:var(--gun);border-radius:3px"></i>Gun off</span>
     <span><i style="background:var(--run);border-radius:3px"></i>Gun running (valves on)</span>
   </div>
-  <p class="hint">Aerial photo: USGS NAIP, Sept 2023 (public domain). Hydrants H1 to H33 placed from the KLJ infrastructure layout. Turn on “Pipe &amp; power layout” to see the pipe runs, circuits and lights, or “Edit hydrants” to move a pin.</p>
-  <details class="hint"><summary style="cursor:pointer;font-weight:600">Reference: KLJ snowmaking infrastructure layout (H1 to H33, circuits, pipe)</summary><img src="layout.jpg" alt="KLJ snowmaking infrastructure layout, aerial view" style="width:100%;margin-top:8px;border-radius:8px"></details>
+  <p class="hint">Base map: Aidan’s snowmaking crew map (imagery Esri, Maxar, Earthstar Geographics; trail data Frost Fire Park trail map, © OpenStreetMap contributors). Hydrant pins are his. Turn on “Pipe &amp; power layout” to see the KLJ pipe runs, circuits and lights, or “Edit hydrants” to move a pin.</p>
+  <details class="hint"><summary style="cursor:pointer;font-weight:600">Reference: KLJ snowmaking infrastructure layout (H1 to H33, circuits, pipe)</summary><img src="layout-sheet.jpg" alt="KLJ snowmaking infrastructure layout, aerial view" style="width:100%;margin-top:8px;border-radius:8px"></details>
 </section>
 
 <aside>

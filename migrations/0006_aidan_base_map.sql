@@ -1,0 +1,37 @@
+-- Base map is now Aidan's marked crew map (3340x2280, Esri winter imagery with his snow painting, trails and pins).
+-- Hydrants: Aidan's own pin coordinates, which are fractions of that image. Guns and other hydrants: converted from the old USGS map.
+UPDATE guns SET x = MIN(1, MAX(0, 1.266224 * x + 0.014051 * y + -0.093927)), y = MIN(1, MAX(0, 0.049818 * x + 1.392960 * y + -0.254208));
+UPDATE hydrants SET x = MIN(1, MAX(0, 1.266224 * x + 0.014051 * y + -0.093927)), y = MIN(1, MAX(0, 0.049818 * x + 1.392960 * y + -0.254208)) WHERE id NOT LIKE 'kh%';
+UPDATE hydrants SET x = 0.86019, y = 0.50679, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh1';
+UPDATE hydrants SET x = 0.83823, y = 0.59380, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh2';
+UPDATE hydrants SET x = 0.74801, y = 0.70109, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh3';
+UPDATE hydrants SET x = 0.63838, y = 0.83180, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh4';
+UPDATE hydrants SET x = 0.50062, y = 0.84802, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh5';
+UPDATE hydrants SET x = 0.47961, y = 0.76499, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh6';
+UPDATE hydrants SET x = 0.37286, y = 0.86616, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh7';
+UPDATE hydrants SET x = 0.32333, y = 0.87848, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh8';
+UPDATE hydrants SET x = 0.20739, y = 0.85966, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh9';
+UPDATE hydrants SET x = 0.76018, y = 0.47599, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh10';
+UPDATE hydrants SET x = 0.66858, y = 0.54380, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh11';
+UPDATE hydrants SET x = 0.57039, y = 0.48550, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh12';
+UPDATE hydrants SET x = 0.53506, y = 0.61377, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh13';
+UPDATE hydrants SET x = 0.47371, y = 0.53808, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh14';
+UPDATE hydrants SET x = 0.38324, y = 0.69747, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh15';
+UPDATE hydrants SET x = 0.30525, y = 0.73671, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh16';
+UPDATE hydrants SET x = 0.26739, y = 0.69078, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh17';
+UPDATE hydrants SET x = 0.19090, y = 0.81617, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh18';
+UPDATE hydrants SET x = 0.81801, y = 0.38433, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh19';
+UPDATE hydrants SET x = 0.70151, y = 0.31699, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh20';
+UPDATE hydrants SET x = 0.60768, y = 0.26626, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh21';
+UPDATE hydrants SET x = 0.55066, y = 0.14143, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh22';
+UPDATE hydrants SET x = 0.46645, y = 0.14143, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh23';
+UPDATE hydrants SET x = 0.38932, y = 0.20107, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh24';
+UPDATE hydrants SET x = 0.38253, y = 0.29484, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh25';
+UPDATE hydrants SET x = 0.37210, y = 0.37739, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh26';
+UPDATE hydrants SET x = 0.28224, y = 0.47875, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh27';
+UPDATE hydrants SET x = 0.20395, y = 0.56549, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh28';
+UPDATE hydrants SET x = 0.25921, y = 0.30624, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh29';
+UPDATE hydrants SET x = 0.14022, y = 0.47142, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh30';
+UPDATE hydrants SET x = 0.07053, y = 0.52271, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh31';
+UPDATE hydrants SET x = 0.02141, y = 0.69798, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh32';
+UPDATE hydrants SET x = 0.09589, y = 0.85463, updated_at = 1797601500000, updated_by = 'aidan-map' WHERE id = 'kh33';
