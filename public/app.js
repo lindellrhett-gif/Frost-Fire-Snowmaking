@@ -23,6 +23,9 @@ const parked=h=>/not placed/i.test(h.notes||'')&&h.y>0.9;
 
 /* ---------- derived ---------- */
 function lastCheck(id){return LOG.find(l=>l.kind==='check'&&l.hid===id)}
+// Red box right of the shop: guns dropped there are broken or in storage (unhooked and off).
+const STORE={x0:.665,y0:.015,x1:.865,y1:.105};
+const stored=g=>g&&g.x>=STORE.x0&&g.x<=STORE.x1&&g.y>=STORE.y0&&g.y<=STORE.y1;
 function gunName(id){return id?(G[id]?.name||''):''}
 const valvesOf=l=>{const v=parseInt(l.stage,10);return isNaN(v)?0:v};
 const isOn=l=>l.status==='running'; // a gun is on (and its uptime counts) from On with 0, 1, 2 or 3 valves until Off
@@ -70,18 +73,18 @@ function renderGuns(){
     if(drag&&drag.id===g.id)continue;
     e.style.left=g.x*100+'%';e.style.top=g.y*100+'%';
     const R=gunRun(g.id);
-    e.querySelector('span').textContent=(g.name||'Gun')+(R.on?' · '+R.valves+'v':' · off');e.title=`${g.name||'Gun'}${R.on?`, ${R.valves} valves on`:', off'}${R.aim?', pointed '+R.aim:''}`;
-    e.classList.toggle('sel',g.id===gsel);e.classList.toggle('on',R.on);
+    e.querySelector('span').textContent=(g.name||'Gun')+(stored(g)?' · storage':R.on?' · '+R.valves+'v':' · off');e.title=`${g.name||'Gun'}${R.on?`, ${R.valves} valves on`:', off'}${R.aim?', pointed '+R.aim:''}`;
+    e.classList.toggle('sel',g.id===gsel);e.classList.toggle('on',R.on);e.classList.toggle('stored',stored(g));
     const ai=DIRS.indexOf(R.aim);e.querySelector('.cone').style.display=ai<0?'none':'';e.style.setProperty('--aim',(ai<0?0:ai*22.5)+'deg');
     e.setAttribute('aria-label',`Gun ${g.name}${g.hydrant?' on '+hName(g.hydrant):''}`);
   }
-  $('guns').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<li><span class="dot${R.on?' on':''}"></span><b>${esc(g.name)}</b><span>${g.hydrant?esc(hName(g.hydrant)):'not hooked up'}${R.on?' · on, '+R.valves+' valves':' · off'}</span><button data-find="${esc(g.id)}">Open</button></li>`}).join('');
+  $('guns').innerHTML=L.map(g=>{const R=gunRun(g.id);return`<li><span class="dot${R.on?' on':''}"></span><b>${esc(g.name)}</b><span>${stored(g)?'broken / storage':g.hydrant?esc(hName(g.hydrant)):'not hooked up'}${R.on?' · on, '+R.valves+' valves':' · off'}</span><button data-find="${esc(g.id)}">Open</button></li>`}).join('');
   $('nogun').hidden=L.length>0;
   const gf=G[gsel];$('gform').hidden=!gf;
   if(gf){for(const k of['name','type']){const f=$('g-'+k);if(document.activeElement!==f)f.value=gf[k]||''}
     const R=gunRun(gf.id);
     $('gh').textContent=gf.name||'Gun';
-    $('gmeta').textContent=[gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`On, ${R.valves} valve${R.valves===1?'':'s'}, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
+    $('gmeta').textContent=[stored(gf)?'Broken / in storage':gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`On, ${R.valves} valve${R.valves===1?'':'s'}, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
     {const w=lastWx(),lc=R.last,pw=lc?WX.find(x=>x.t<=lc.t):null;
      $('gwx').innerHTML=w?wxCompare(w,pw&&pw!==w?pw:null)+`<p class="meta" style="margin-top:-4px">${esc(w.source||'Weather')} · ${ago(w.t)}</p>`:'<p class="meta">Waiting for the first weather reading.</p>'}
     $('gup').innerHTML=`<div><b>${hrs(R.today)}</b><span>today</span></div><div><b>${hrs(R.total)}</b><span>season</span></div>`;
@@ -169,11 +172,15 @@ map.addEventListener('keydown',e=>{
 // dropping it anywhere else keeps its current hookup (hoses run). Unhook from the hydrant card.
 function dropGun(id,p){
   const g=G[id];if(!g)return;
-  const near=nearest(p),prev=g.hydrant||'',hyd=near?near.id:prev;
+  const inStore=stored(p),wasStored=stored(g),near=inStore?null:nearest(p),prev=g.hydrant||'',hyd=inStore?'':(near?near.id:prev);
+  if(inStore&&gunRun(id).on)addLog({kind:'check',hid:prev,hydrant:hName(prev),status:'off',stage:'0',gun:id,gunName:g.name,notes:'Turned off: broken / storage'});
+  else
   if(hyd!==prev&&gunRun(id).on)addLog({kind:'check',hid:prev,hydrant:hName(prev),status:'off',stage:'0',gun:id,gunName:g.name,notes:'Turned off to move'});
   Object.assign(g,{x:p.x,y:p.y,hydrant:hyd,moved:Date.now(),by:me});
   renderAll();saveGun(g);
-  if(hyd!==prev){addLog({kind:'move',hid:hyd,hydrant:hName(hyd),gun:id,gunName:g.name,notes:`${g.name} hooked up to ${hName(hyd)}${prev?' (from '+hName(prev)+')':''}`});toast(`${g.name} → ${hName(hyd)}`)}
+  if(inStore&&!wasStored){addLog({kind:'move',hid:prev,hydrant:hName(prev),gun:id,gunName:g.name,notes:`${g.name} moved to broken / storage`});toast(`${g.name}: broken / storage`);return}
+  if(!inStore&&wasStored&&hyd===prev)addLog({kind:'move',hid:'',hydrant:'',gun:id,gunName:g.name,notes:`${g.name} back out of storage`});
+  if(hyd!==prev&&!inStore){addLog({kind:'move',hid:hyd,hydrant:hName(hyd),gun:id,gunName:g.name,notes:`${g.name} hooked up to ${hName(hyd)}${prev?' (from '+hName(prev)+')':''}`});toast(`${g.name} → ${hName(hyd)}`)}
 }
 function placeGun(p){
   const id=nid('g');
