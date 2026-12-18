@@ -12,5 +12,5 @@ migrations_dir = "migrations"
 # Same Cloudflare Access team as Bluestem CRM.
 ACCESS_TEAM_DOMAIN = "rapid-salad-0ed2.cloudflareaccess.com"
 # Application Audience (AUD) tag of the "Frost Fire snowmaking" Access application (README step 6).
-ACCESS_AUD = "PASTE_AUD_TAG_HERE"
+ACCESS_AUD = "c15e58b1380d242f61ee5d2b98f0dcd62f87beaca62ecb5d96a9601a8247355a"
 APP_TIMEZONE = "America/Chicago"
