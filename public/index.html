@@ -73,6 +73,10 @@ textarea{min-height:70px;resize:vertical}
 .pill.running{background:var(--run)}.pill.standby{background:var(--stby);color:#111}.pill.problem{background:var(--bad)}.pill.move{background:var(--gun)}
 #guns li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 #guns li b{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--off)}.dot.on{background:var(--run)}
+.gn.on{background:var(--run)}
+.up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.up div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.up b{display:block;font-size:20px}.up span{font-size:13px;color:var(--mute)}
+.vrow{display:flex;gap:8px}.vrow input{text-align:center;font-size:20px;font-weight:700}.vrow button{width:56px;font-size:22px}
 #guns button{min-height:36px;padding:0 10px;font-size:14px}
 .log{max-width:1400px;margin:auto;padding:0 16px 48px}
 .log h2{font-size:32px;margin:8px 0 10px}
@@ -90,7 +94,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
 </head>
 <body>
 <header><div class="hd">
-  <div><h1>Frost Fire snowmaking</h1><p>Tap a hydrant to log a check. Drag the orange snow guns to where they are on the hill; drop one on a hydrant to hook it up.</p></div>
+  <div><h1>Frost Fire snowmaking</h1><p>Drag the snow guns to where they are on the hill and drop one on a hydrant to hook it up. Tap a gun to log how many valves are on; uptime adds up automatically. Tap a hydrant to log a check.</p></div>
   <div><div id="status">Loading…</div><a id="signin" href="/" hidden style="color:#fff;font-weight:600">Sign in again</a></div>
 </div></header>
 
@@ -116,6 +120,8 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
     <span><i style="background:var(--off)"></i>Off / not checked</span>
     <span><i style="background:var(--bad)"></i>Problem</span>
     <span><i style="background:#fff;border:2px solid var(--bad)"></i>Running, no check in 2 h</span>
+    <span><i style="background:var(--gun);border-radius:3px"></i>Gun off</span>
+    <span><i style="background:var(--run);border-radius:3px"></i>Gun running (valves on)</span>
   </div>
   <p class="hint">Aerial photo: USGS NAIP, Sept 2023 (public domain). Hydrants H1 to H33 placed from the KLJ infrastructure layout. Turn on “Pipe &amp; power layout” to see the pipe runs, circuits and lights, or “Edit hydrants” to move a pin.</p>
   <details class="hint"><summary style="cursor:pointer;font-weight:600">Reference: KLJ snowmaking infrastructure layout (H1 to H33, circuits, pipe)</summary><img src="layout.jpg" alt="KLJ snowmaking infrastructure layout, aerial view" style="width:100%;margin-top:8px;border-radius:8px"></details>
@@ -131,8 +137,8 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
         <div class="two">
           <div><label class="f" for="c-status">Status</label>
           <select id="c-status"><option value="running">Running</option><option value="standby">Standby</option><option value="off">Off</option><option value="problem">Problem</option></select></div>
-          <div><label class="f" for="c-stage">Valve stage</label>
-          <select id="c-stage"><option value="">–</option><option>0 (closed)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+          <div><label class="f" for="c-stage">Valves on</label>
+          <select id="c-stage"><option value="">–</option><option value="0">0 (off)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
           <div><label class="f" for="c-wb">Wet bulb (°F)</label><input id="c-wb" type="number" inputmode="decimal" step="0.1"></div>
           <div><label class="f" for="c-psi">Water (psi)</label><input id="c-psi" type="number" inputmode="numeric"></div>
           <div><label class="f" for="c-q">Snow quality</label>
@@ -155,30 +161,52 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="gcard">
     <h2>Snow guns</h2>
-    <p class="meta">Drag a gun on the map to move it. Drop it on a hydrant to hook it up.</p>
+    <p class="meta">Drag a gun on the map to move it. Drop it on a hydrant to hook it up. Tap a gun to log its valves.</p>
+    <div id="gform" hidden>
+      <h2 id="gh" style="font-size:22px;color:var(--gun)"></h2>
+      <p class="meta" id="gmeta"></p>
+      <div class="up" id="gup"></div>
+      <form id="vform">
+        <label class="f" for="v-n">Valves on</label>
+        <div class="vrow"><button type="button" id="vminus" aria-label="One fewer valve">−</button><input id="v-n" type="number" min="0" max="20" inputmode="numeric" placeholder="0"><button type="button" id="vplus" aria-label="One more valve">+</button></div>
+        <div class="two">
+          <div><label class="f" for="v-wb">Wet bulb (°F)</label><input id="v-wb" type="number" inputmode="decimal" step="0.1"></div>
+          <div><label class="f" for="v-notes">Note</label><input id="v-notes" autocomplete="off"></div>
+        </div>
+        <div class="row"><button class="pri" type="submit">Log valves</button><button type="button" id="voff">Turn off</button></div>
+      </form>
+      <h2 style="font-size:18px;margin-top:14px">Recent for this gun</h2>
+      <ul class="mini" id="grecent"></ul>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Gun details</summary>
+        <label class="f" for="g-name">Gun name</label><input id="g-name" autocomplete="off">
+        <label class="f" for="g-type">Type</label><input id="g-type" list="gtypes" autocomplete="off">
+        <datalist id="gtypes"><option value="SMI fan gun"><option value="SMI tower"><option value="Stick / lance"></datalist>
+        <div class="row"><button type="button" id="gdel" style="color:var(--bad)">Remove gun</button></div>
+      </details>
+      <div class="row"><button type="button" id="gdone">Close</button></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0 4px">
+    </div>
     <ul class="mini" id="guns"></ul>
     <p class="empty" id="nogun">No guns placed yet. Use “Place a gun”.</p>
-    <div id="gform" hidden>
-      <label class="f" for="g-name">Gun name</label><input id="g-name" autocomplete="off">
-      <label class="f" for="g-type">Type</label><input id="g-type" list="gtypes" autocomplete="off">
-      <datalist id="gtypes"><option value="SMI fan gun"><option value="SMI tower"><option value="Stick / lance"></datalist>
-      <div class="row"><button id="gdel" style="color:var(--bad)">Remove gun</button><button id="gdone">Done</button></div>
-    </div>
   </div>
 </aside>
 </main>
 
 <section class="log">
-  <h2>Check log</h2>
+  <h2>Gun uptime</h2>
+  <p class="hint" style="margin-top:-6px">A gun counts as running from a log with valves on until a log that turns it off. Moving a running gun logs it as off.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Gun</th><th>Hydrant</th><th>Now</th><th>This run</th><th>Today</th><th>Season</th></tr></thead><tbody id="uprows"></tbody></table></div>
+  <p id="noup" class="hint">No guns placed yet.</p>
+  <h2 style="margin-top:24px">Check log</h2>
   <div class="filt">
     <select id="f-h" aria-label="Filter by hydrant"><option value="">All hydrants</option></select>
-    <select id="f-t" aria-label="Filter by type"><option value="">Checks and moves</option><option value="check">Checks only</option><option value="move">Gun moves only</option></select>
+    <select id="f-t" aria-label="Filter by type"><option value="">Checks and moves</option><option value="check">Checks and valve logs</option><option value="move">Gun moves only</option></select>
     <input id="f-d" type="date" aria-label="Filter by date">
     <button id="csv">Download CSV</button>
   </div>
-  <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Hydrant</th><th>Status</th><th>Gun</th><th>Stage</th><th>Wet bulb °F</th><th>psi</th><th>Snow</th><th>Notes</th><th>By</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Hydrant</th><th>Status</th><th>Gun</th><th>Valves</th><th>Wet bulb °F</th><th>psi</th><th>Snow</th><th>Notes</th><th>By</th></tr></thead><tbody id="rows"></tbody></table></div>
   <p id="nolog">No checks logged yet.</p>
   <p class="hint" id="more"></p>
 </section>
