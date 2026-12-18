@@ -1,0 +1,16 @@
+name = "frost-fire-snowmaking"
+compatibility_date = "2025-09-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "frost-fire-snowmaking"
+database_id = "PASTE_DATABASE_ID_HERE"
+migrations_dir = "migrations"
+
+[vars]
+# Same Cloudflare Access team as Bluestem CRM.
+ACCESS_TEAM_DOMAIN = "rapid-salad-0ed2.cloudflareaccess.com"
+# Application Audience (AUD) tag of the "Frost Fire snowmaking" Access application (README step 6).
+ACCESS_AUD = "PASTE_AUD_TAG_HERE"
+APP_TIMEZONE = "America/Chicago"

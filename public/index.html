@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frost Fire snowmaking</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0c1522">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="A ski hill snowmaking map and check log. The crew drags snow gun markers onto numbered hydrants on an aerial infrastructure layout, taps a hydrant to log a check with status, valve stage, wet bulb and pressure, and reviews or exports the shared log. Dark slate and ice blue with orange gun markers, like a utility or operations map.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0c1522);--card:light-dark(#fff,#142236);--ink:light-dark(#0f1b2b,#e8eef7);--mute:light-dark(#566479,#9fb0c6);--line:light-dark(#d3dbe6,#26384f);--ice:#2f8fe0;--gun:#ff7a1a;--run:#1fa35b;--stby:#e0a800;--off:#8592a3;--bad:#e23b3b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+button.pri{background:var(--ice);border-color:var(--ice);color:#fff}
+button[aria-pressed=true]{background:var(--gun);border-color:var(--gun);color:#fff}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{background:#0c1522;color:#fff;border-bottom:4px solid var(--ice)}
+.hd{max-width:1400px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(30px,4.5vw,46px)}
+header p{margin:4px 0 0;color:#b9c7da;max-width:70ch}
+#status{font-size:14px;color:#b9c7da}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bi{max-width:1400px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bi label{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600;min-height:44px}
+.bi input[type=checkbox]{width:20px;height:20px}
+.sp{flex:1}
+main{max-width:1400px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+.mapbox{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0c1522;max-height:82vh}
+#map{position:relative;width:100%;user-select:none;-webkit-user-select:none}
+#map img{display:block;width:100%;pointer-events:none}
+#map.placing{cursor:crosshair}
+.hy{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--off);color:#fff;font:700 11px/22px Barlow,sans-serif;text-align:center;padding:0;min-height:0;box-shadow:0 1px 4px #000a;z-index:2}
+.hy.running{background:var(--run)}.hy.standby{background:var(--stby);color:#111}.hy.problem{background:var(--bad)}
+.hy.stale::after{content:"";position:absolute;right:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--bad)}
+.hy.edit{cursor:grab;touch-action:none}.hy.park{border-style:dashed}
+.hy.sel{outline:3px solid #ffe600;outline-offset:2px;z-index:4}
+.lt,.tx{position:absolute;transform:translate(-50%,-50%);font:700 10px/1 Barlow,sans-serif;padding:3px 4px;border-radius:4px;pointer-events:none;z-index:1}
+.lt{background:#ffe600;color:#111}.tx{background:#00c2d1;color:#04222a}
+.gn{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;padding:2px 6px 2px 3px;min-height:0;height:26px;border-radius:6px;border:2px solid #fff;background:var(--gun);color:#fff;font:700 12px/1 Barlow,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #000b;cursor:grab;touch-action:none;z-index:3}
+.gn svg{width:18px;height:18px}
+.gn.drag{cursor:grabbing;z-index:9;transform:translate(-50%,-50%) scale(1.15)}
+.gn.sel{outline:3px solid #ffe600;outline-offset:2px}
+body.nohy .hy,body.nolt .lt,body.nolt .tx,body.nogn .gn{display:none}
+.hint{font-size:14px;color:var(--mute);margin:8px 2px 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid #fff8}
+aside{display:grid;gap:16px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--card)}
+.card h2{font-size:24px;margin-bottom:6px}
+.meta{font-size:14px;color:var(--mute);margin:0 0 8px}
+label.f{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input:not([type=checkbox]),select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.empty{color:var(--mute);margin:0}
+.mini{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.mini li{padding:6px 0;border-top:1px solid var(--line)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600;color:#fff;background:var(--off)}
+.pill.running{background:var(--run)}.pill.standby{background:var(--stby);color:#111}.pill.problem{background:var(--bad)}.pill.move{background:var(--gun)}
+#guns li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+#guns li b{flex:1}
+#guns button{min-height:36px;padding:0 10px;font-size:14px}
+.log{max-width:1400px;margin:auto;padding:0 16px 48px}
+.log h2{font-size:32px;margin:8px 0 10px}
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filt>*{width:auto;flex:1 1 160px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute)}
+td.h{font-weight:700;color:var(--ice);cursor:pointer}
+#nolog{color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0c1522;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:50;display:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="hd">
+  <div><h1>Frost Fire snowmaking</h1><p>Tap a hydrant to log a check. Drag the orange snow guns to where they are on the hill; drop one on a hydrant to hook it up.</p></div>
+  <div><div id="status">Loading…</div><a id="signin" href="/" hidden style="color:#fff;font-weight:600">Sign in again</a></div>
+</div></header>
+
+<div class="bar"><div class="bi">
+  <button id="addgun" aria-pressed="false">+ Place a gun</button>
+  <button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button>
+  <label><input type="checkbox" id="l-hy" checked> Hydrants</label>
+  <label><input type="checkbox" id="l-gn" checked> Guns</label>
+  <button id="edit" aria-pressed="false">Edit hydrants</button>
+  <button id="addh" hidden>+ Add hydrant</button>
+  <span class="sp"></span>
+  <span id="summary"></span>
+</div></div>
+
+<main>
+<section>
+  <p id="nomap" hidden class="hint" style="color:var(--bad)">The trail map image (public/map.jpg) is missing from this deployment. Add it and deploy again.</p>
+  <div class="mapbox" id="mapbox"><div id="map"><img id="img" src="map.jpg" alt="Frost Fire Park winter trail map"></div></div>
+  <div class="key">
+    <span><i style="background:var(--run)"></i>Running</span>
+    <span><i style="background:var(--stby)"></i>Standby</span>
+    <span><i style="background:var(--off)"></i>Off / not checked</span>
+    <span><i style="background:var(--bad)"></i>Problem</span>
+    <span><i style="background:#fff;border:2px solid var(--bad)"></i>Running, no check in 2 h</span>
+    <span><i style="background:var(--off);outline:2px dashed var(--off);outline-offset:1px"></i>Not placed yet (drag it into place)</span>
+  </div>
+  <p class="hint">Trail map: Frost Fire Park. Turn on “Edit hydrants” to drag hydrant pins or add new ones.</p>
+  <details class="hint"><summary style="cursor:pointer;font-weight:600">Reference: KLJ snowmaking infrastructure layout (H1 to H33, circuits, pipe)</summary><img src="layout.jpg" alt="KLJ snowmaking infrastructure layout, aerial view" style="width:100%;margin-top:8px;border-radius:8px"></details>
+</section>
+
+<aside>
+  <div class="card" id="hcard">
+    <h2 id="hh">Pick a hydrant</h2>
+    <p class="empty" id="hempty">Tap a hydrant on the map to see its details and log a check.</p>
+    <div id="hbody" hidden>
+      <p class="meta" id="hmeta"></p>
+      <form id="chk">
+        <div class="two">
+          <div><label class="f" for="c-status">Status</label>
+          <select id="c-status"><option value="running">Running</option><option value="standby">Standby</option><option value="off">Off</option><option value="problem">Problem</option></select></div>
+          <div><label class="f" for="c-stage">Valve stage</label>
+          <select id="c-stage"><option value="">–</option><option>0 (closed)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+          <div><label class="f" for="c-wb">Wet bulb (°F)</label><input id="c-wb" type="number" inputmode="decimal" step="0.1"></div>
+          <div><label class="f" for="c-psi">Water (psi)</label><input id="c-psi" type="number" inputmode="numeric"></div>
+          <div><label class="f" for="c-q">Snow quality</label>
+          <select id="c-q"><option value="">–</option><option>Dry</option><option>Good</option><option>Wet</option></select></div>
+          <div><label class="f" for="c-gun">Gun</label><select id="c-gun"></select></div>
+        </div>
+        <label class="f" for="c-notes">Issue / action taken</label><textarea id="c-notes"></textarea>
+        <div class="row"><button class="pri" type="submit">Log check</button><button type="button" id="hclose">Close</button></div>
+      </form>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Hydrant details</summary>
+        <button type="button" id="hdel" hidden style="color:var(--bad);margin-top:10px">Delete hydrant</button>
+        <label class="f" for="h-name">Hydrant number / name</label><input id="h-name" autocomplete="off">
+        <label class="f" for="h-trail">Trail</label><input id="h-trail" list="trails">
+        <label class="f" for="h-type">Type</label><select id="h-type"><option>Air &amp; water</option><option>Water only</option><option>Air only</option><option>Drain / valve</option><option>Other</option></select>
+        <datalist id="trails"></datalist>
+        <label class="f" for="h-notes">Notes (valve location, hose, quirks, staging)</label><textarea id="h-notes"></textarea>
+      </details>
+      <h2 style="font-size:20px;margin-top:14px">Recent at this hydrant</h2>
+      <ul class="mini" id="hrecent"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Snow guns</h2>
+    <p class="meta">Drag a gun on the map to move it. Drop it on a hydrant to hook it up.</p>
+    <ul class="mini" id="guns"></ul>
+    <p class="empty" id="nogun">No guns placed yet. Use “Place a gun”.</p>
+    <div id="gform" hidden>
+      <label class="f" for="g-name">Gun name</label><input id="g-name" autocomplete="off">
+      <label class="f" for="g-type">Type</label><input id="g-type" list="gtypes" autocomplete="off">
+      <datalist id="gtypes"><option value="SMI fan gun"><option value="SMI tower"><option value="Stick / lance"></datalist>
+      <div class="row"><button id="gdel" style="color:var(--bad)">Remove gun</button><button id="gdone">Done</button></div>
+    </div>
+  </div>
+</aside>
+</main>
+
+<section class="log">
+  <h2>Check log</h2>
+  <div class="filt">
+    <select id="f-h" aria-label="Filter by hydrant"><option value="">All hydrants</option></select>
+    <select id="f-t" aria-label="Filter by type"><option value="">Checks and moves</option><option value="check">Checks only</option><option value="move">Gun moves only</option></select>
+    <input id="f-d" type="date" aria-label="Filter by date">
+    <button id="csv">Download CSV</button>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Hydrant</th><th>Status</th><th>Gun</th><th>Stage</th><th>Wet bulb °F</th><th>psi</th><th>Snow</th><th>Notes</th><th>By</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p id="nolog">No checks logged yet.</p>
+  <p class="hint" id="more"></p>
+</section>
+<div id="toast" role="status"></div>
+
+<script src="/app.js"></script>
+
+</body>
+</html>

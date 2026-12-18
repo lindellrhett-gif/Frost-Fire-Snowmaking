@@ -1,0 +1,3 @@
+# Local development only. Copy to .dev.vars (git-ignored).
+# Lets the API trust the X-Dev-User header (an email) instead of a Cloudflare Access login.
+DEV_AUTH=1
