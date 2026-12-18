@@ -4,7 +4,7 @@ import { readState } from "../_lib/state";
 import { frac, id, int, text } from "../_lib/validate";
 
 interface Op {
-  path: string; // "hydrants/<id>", "guns/<id>" or "log/<id>"
+  path: string; // "hydrants/<id>", "guns/<id>", "log/<id>" or "weather/<id>"
   data: Record<string, unknown> | null; // null deletes (hydrants and guns only)
 }
 
@@ -69,15 +69,28 @@ export const onRequestPost: PagesFunction<Env, string, { actor: Actor }> = async
       stmts.push(
         db
           .prepare(
-            `INSERT OR IGNORE INTO log (id, t, kind, hid, hydrant, status, gun, gun_name, stage, wb, psi, q, notes, by_name, by_email, received_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO log (id, t, kind, hid, hydrant, status, gun, gun_name, stage, wb, psi, q, aim, wind_mph, wind_dir, notes, by_name, by_email, received_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             id(rawId, "log"), t, kind, text(d.hid, 40), text(d.hydrant, 40), text(d.status, 20), text(d.gun, 40), text(d.gunName, 40),
-            text(d.stage, 20), text(d.wb, 10), text(d.psi, 10), text(d.q, 20), text(d.notes, 2000), actor.name, actor.email, now,
+            text(d.stage, 20), text(d.wb, 10), text(d.psi, 10), text(d.q, 20), text(d.aim, 5), text(d.windMph, 10), text(d.windDir, 5), text(d.notes, 2000), actor.name, actor.email, now,
           ),
       );
-    } else {
+    } else if (col === "weather") {
+      if (!d) throw new HttpError(400, "A weather check needs data");
+      const t = Math.min(int(d.t, now), now + 5 * 60_000);
+      stmts.push(
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO weather (id, t, temp_f, rh, wb_f, wind_mph, gust_mph, wind_dir, source, notes, by_name, by_email, received_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            id(rawId, "weather"), t, text(d.tempF, 10), text(d.rh, 10), text(d.wbF, 10), text(d.windMph, 10), text(d.gustMph, 10),
+            text(d.windDir, 5), text(d.source, 80), text(d.notes, 1000), actor.name, actor.email, now,
+          ),
+      );    } else {
       throw new HttpError(400, "Unknown change type");
     }
   }
