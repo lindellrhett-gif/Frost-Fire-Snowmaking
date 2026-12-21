@@ -104,7 +104,8 @@ function fromMetar(m: any): Reading | null {
   if (t === null || td === null || !at || Date.now() - at > STALE_MS) return null;
   const rh = Math.min(100, Math.max(1, 100 * Math.exp((17.625 * td) / (243.04 + td)) / Math.exp((17.625 * t) / (243.04 + t))));
   const kt = (v: any) => (typeof v === "number" ? round1(v * 1.15078) : null);
-  const dir = typeof m.wdir === "number" ? m.wdir : null;
+  // Calm wind comes through as 0 kt from 0°: leave the direction blank rather than call it north.
+  const dir = typeof m.wdir === "number" && m.wspd ? m.wdir : null;
   return {
     station: PRIMARY_STATION,
     at,
