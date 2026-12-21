@@ -27,8 +27,8 @@ function lastCheck(id){return LOG.find(l=>l.kind==='check'&&l.hid===id)}
 const STORE={x0:.665,y0:.015,x1:.865,y1:.105};
 const stored=g=>g&&g.x>=STORE.x0&&g.x<=STORE.x1&&g.y>=STORE.y0&&g.y<=STORE.y1;
 function gunName(id){return id?(G[id]?.name||''):''}
-// Techno guns and the Super Polecat have 4 valves; every other gun has 3 (matched on the gun's name or type).
-const maxValves=g=>/techno|pole\s*cat/i.test(((g&&g.name)||'')+' '+((g&&g.type)||''))?4:3;
+// Techno guns and the SMI Super Polecat have 4 valves; every other gun (Standard Polecats) has 3. Matched on name or type.
+const maxValves=g=>/techno|super\s*pole\s*cat|smi\s*super/i.test(((g&&g.name)||'')+' '+((g&&g.type)||''))?4:3;
 const valvesOf=l=>{const v=parseInt(l.stage,10);return isNaN(v)?0:v};
 const isOn=l=>l.status==='running'; // a gun is on (and its uptime counts) from On with 0 to 3 (or 4) valves until Off
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
