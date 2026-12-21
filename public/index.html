@@ -104,7 +104,8 @@ dialog#wx::backdrop{background:#0c1522b3}
 @media (prefers-reduced-motion:reduce){.gn.on .cone path{animation:none}}
 .up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.up div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.up b{display:block;font-size:20px}.up span{font-size:13px;color:var(--mute)}
 .vrow{display:flex;gap:8px}
-.seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.seg5{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg5 button[hidden]{display:none}
 .seg5 button{padding:4px 2px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:16px}
 .seg5 small{font-size:11px;font-weight:500;color:var(--mute);margin-top:2px}
 .seg5 button[aria-checked=true]{background:var(--run);border-color:var(--run);color:#fff}
@@ -189,7 +190,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
   <div class="card" id="gcard">
     <h2>Snow guns</h2>
     <p class="wxnow" id="wxnow"></p>
-    <p class="meta">Drag a gun to move it. Tap it to log a check.</p>
+    <p class="meta">Tap a gun to log a check. Use Move guns to drag one.</p>
     <div id="gform" hidden>
       <h2 id="gh" style="font-size:22px;color:var(--gun)"></h2>
       <p class="meta" id="gmeta"></p>
@@ -202,6 +203,7 @@ td.h{font-weight:700;color:var(--ice);cursor:pointer}
           <button type="button" role="radio" data-v="1">On<small>1 valve</small></button>
           <button type="button" role="radio" data-v="2">On<small>2 valves</small></button>
           <button type="button" role="radio" data-v="3">On<small>3 valves</small></button>
+          <button type="button" role="radio" data-v="4" hidden>On<small>4 valves</small></button>
         </div>
         <div class="two">
           <div><label class="f" for="v-aim">Gun pointed</label><select id="v-aim"></select></div>

@@ -27,8 +27,10 @@ function lastCheck(id){return LOG.find(l=>l.kind==='check'&&l.hid===id)}
 const STORE={x0:.665,y0:.015,x1:.865,y1:.105};
 const stored=g=>g&&g.x>=STORE.x0&&g.x<=STORE.x1&&g.y>=STORE.y0&&g.y<=STORE.y1;
 function gunName(id){return id?(G[id]?.name||''):''}
+// Techno guns and the Super Polecat have 4 valves; every other gun has 3 (matched on the gun's name or type).
+const maxValves=g=>/techno|pole\s*cat/i.test(((g&&g.name)||'')+' '+((g&&g.type)||''))?4:3;
 const valvesOf=l=>{const v=parseInt(l.stage,10);return isNaN(v)?0:v};
-const isOn=l=>l.status==='running'; // a gun is on (and its uptime counts) from On with 0, 1, 2 or 3 valves until Off
+const isOn=l=>l.status==='running'; // a gun is on (and its uptime counts) from On with 0 to 3 (or 4) valves until Off
 const dayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return+d};
 /* Runtime for a gun, from its check log: running from a check with valves on until the next check that says off. */
 function gunRun(gid){
@@ -86,6 +88,7 @@ function renderGuns(){
     $('gh').textContent=gf.name||'Gun';
     $('gmeta').textContent=[stored(gf)?'Broken / in storage':gf.hydrant?'On '+hName(gf.hydrant)+(H[gf.hydrant]?.trail?' ('+H[gf.hydrant].trail+')':''):'Not hooked up',R.on?`On, ${R.valves} valve${R.valves===1?'':'s'}, for ${hrs(Date.now()-R.since)}`:'Off',R.last?'Last log '+ago(R.last.t):''].filter(Boolean).join(' · ');
     $('gup').innerHTML=`<div><b>${hrs(R.today)}</b><span>today</span></div><div><b>${hrs(R.total)}</b><span>season</span></div>`;
+    const four=maxValves(gf)===4;$('vstate').querySelector('[data-v="4"]').hidden=!four;if(!four&&vstate==='4')setState('3');
     if($("gform").dataset.g!==gf.id){setState(R.on?String(R.valves):'off');$('v-aim').value=R.aim||'';$("gform").dataset.g=gf.id}
     const RL=LOG.filter(l=>l.gun===gf.id).slice(0,6);
     $('grecent').innerHTML=RL.length?RL.map(l=>`<li>${fmt(l.t)} ${l.kind==='move'?'<span class="pill move">moved</span> '+esc(l.notes):`<span class="pill ${isOn(l)?'running':'off'}">${isOn(l)?'on · '+valvesOf(l)+' valves':'off'}</span> ${l.aim?'pointed '+esc(l.aim)+' · ':''}${l.wb?'wb '+esc(l.wb)+'° · ':''}${l.windMph?'wind '+esc(l.windMph)+' '+esc(l.windDir)+' · ':''}${esc(l.hydrant)} ${l.notes?'· '+esc(l.notes):''}`} ${l.by?'· '+esc(l.by):''}</li>`).join(''):'<li>Nothing logged yet.</li>';
