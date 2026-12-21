@@ -75,8 +75,52 @@ async function latest(sid: string): Promise<Reading | null> {
   return null;
 }
 
-/** Walhalla first, then the nearest stations that have a fresh temperature and humidity. */
+/** Every usable Walhalla reading from the last few hours, newest first, from two feeds:
+ *  aviationweather.gov (the station's own METAR reports, usually posted within minutes) and the
+ *  weather service's observation list (often 25-40 min late, and some entries come through blank). */
+export async function walhallaReadings(): Promise<Reading[]> {
+  const out = new Map<number, Reading>();
+  try {
+    const list = await (await fetch(`https://aviationweather.gov/api/data/metar?ids=${PRIMARY_STATION}&format=json&hours=3`, { headers: UA })).json<any[]>();
+    for (const m of Array.isArray(list) ? list : []) {
+      const r = fromMetar(m);
+      if (r) out.set(r.at, r);
+    }
+  } catch {}
+  try {
+    const list = (await get(`https://api.weather.gov/stations/${PRIMARY_STATION}/observations?limit=12`)).features ?? [];
+    for (const f of list) {
+      const r = toReading(PRIMARY_STATION, f.properties);
+      // Same report in both feeds: keep the first (METAR) copy.
+      if (r && ![...out.keys()].some((t) => Math.abs(t - r.at) < 180_000)) out.set(r.at, r);
+    }
+  } catch {}
+  return [...out.values()].sort((a, b) => b.at - a.at);
+}
+
+function fromMetar(m: any): Reading | null {
+  const t = typeof m?.temp === "number" ? m.temp : null, td = typeof m?.dewp === "number" ? m.dewp : null;
+  const at = typeof m?.obsTime === "number" ? m.obsTime * 1000 : Date.parse(m?.reportTime ?? "");
+  if (t === null || td === null || !at || Date.now() - at > STALE_MS) return null;
+  const rh = Math.min(100, Math.max(1, 100 * Math.exp((17.625 * td) / (243.04 + td)) / Math.exp((17.625 * t) / (243.04 + t))));
+  const kt = (v: any) => (typeof v === "number" ? round1(v * 1.15078) : null);
+  const dir = typeof m.wdir === "number" ? m.wdir : null;
+  return {
+    station: PRIMARY_STATION,
+    at,
+    tempF: round1(cToF(t)),
+    rh: Math.round(rh),
+    wbF: round1(cToF(wetBulbC(t, rh))),
+    windMph: kt(m.wspd) ?? 0,
+    gustMph: kt(m.wgst),
+    windDir: dir === null ? "" : COMPASS[Math.round(dir / 22.5) % 16],
+  };
+}
+
+/** Walhalla first (freshest of both feeds), then the nearest stations that have a fresh temperature and humidity. */
 export async function currentWeather(): Promise<Reading> {
+  const w = await walhallaReadings();
+  if (w.length) return w[0];
   const first = await latest(PRIMARY_STATION);
   if (first) return first;
   const pt = await get(`https://api.weather.gov/points/${LAT},${LON}`);
@@ -89,7 +133,6 @@ export async function currentWeather(): Promise<Reading> {
   throw new Error("No nearby weather station has a reading right now");
 }
 
-/** Saves a reading in the weather table once per station observation (safe to call every 15 minutes). */
 export async function saveReading(db: D1Database, r: Reading) {
   const label = r.station === PRIMARY_STATION ? "Walhalla K96D" : `NWS ${r.station}`;
   await db
